@@ -1,0 +1,40 @@
+# C++ / CMake
+build/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+compile_commands.json
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.out
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+
+# Node / viz
+node_modules/
+.vite/
+viz/dist/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Data / outputs
+outputs/
+runs/
+*.log
