@@ -56,8 +56,33 @@ Data flow: scenario config → C++ sim → time series (CSV/JSON) → Monte Carl
 | V6 | MPC vs baseline | arXiv 2611.37303 qualitative claims | improvement direction consistent; no numeric reproduction claim |
 Every validation figure records source, page, and how values were read (digitized vs quoted). No fabricated "agreement %".
 
-## 6. Milestones (weekly, solo; MVP ≈ 8–10 weeks)
-Assumes ~10–15 focused hrs/week. Dates are targets.
+## 6. Milestones (weekly, solo; MVP now Mar 1, 2027 — shared hours with docking-gnc-sim)
+Updated Mon 2026-12-14: the original W1–W10 plan (MVP Feb 15) assumed 10–15 h/week for this project alone. Kevin is adding a second project, so hours are split and the MVP moves to Mar 1. Original W1–W10 sequence is preserved inside the table below (S2 = old W2, etc.). W1 (Dec 8–14) is assumed done (unchecked until Kevin confirms).
+
+### Combined calendar — slosh-transfer-twin (S) + docking-gnc-sim (D), Dec 15, 2026 → Mar 2027
+Assumptions (stated, not known): total budget stays **~12 h/week (10–15 h)** and is now **split across both projects** (hours shown as S/D). Kevin's real weekly hours are still unknown; at 10 h/week add ~2 weeks to every MVP date. Holiday week assumed ~8 h. Slosh W1 (Dec 8–14) is assumed done (repo skeleton, CMake/GoogleTest/pybind11/CI, `params` + V1); if not, D1 reuses nothing and S2 slips a week. The slosh MVP moves from Feb 15 to **Mar 1** because it now shares hours. All dates are targets.
+
+| Wk | Dates (2026–27) | Slosh twin (S) | Docking GNC (D) | Hrs S/D |
+|---|---|---|---|---|
+| 1 | Dec 15–21 | S2: planar rigid body + 1 pendulum, RK4, energy check | D1: repo skeleton copied from slosh (CMake/GTest/pybind11/CI); CW closed-form STM vs numerical integration test (V1) | 6/6 |
+| 2 | Dec 22–28 (holiday) | S3 start: two vehicles + interface spring-damper | D2: two-impulse targeting, V-bar/R-bar hops vs analytic (V2) | 3/5 |
+| 3 | Dec 29–Jan 4 | S3 finish: time-varying fill, Bond-number labels; S4 Basilisk cross-check (V3) | D3: glideslope guidance, KOS/ellipsoid/corridor geometry, hold-point state machine. **Fri Jan 1–Sun Jan 4: extract `gnc-sim-core`** (integrators, MC harness, CMake/CI, viewer-kit) | 7/5 |
+| 4 | Jan 5–11 | S5a: PD control + numerical linearization | D4: 6-DOF truth (quaternion, thrusters w/ min-impulse bit, plume-keepout), attitude PD/LQR | 4/8 |
+| 5 | Jan 12–18 | S5b: linear MPC (OSQP/qpOASES) | D5: sensor models (rel-GPS, lidar, camera bearing, dropouts) + EKF v1 | 4/8 |
+| 6 | Jan 19–25 | S6: Monte Carlo via shared harness; regime sweeps | D6: NEES/NIS consistency tests; Basilisk/Orekit cross-check (V3/V4) | 4/8 |
+| 7 | Jan 26–Feb 1 | S7: validation V4/V5 vs published figures (**slosh focus**) | D7: IDSS Table 3.3.1.1-2 contact checker + MC dispersions | 8/4 |
+| 8 | Feb 2–8 | S8a: web demo scaffold on shared viewer-kit | D8: Monte Carlo capture envelope, abort/retreat logic, results tables (**docking focus**) | 4/8 |
+| 9 | Feb 9–15 | S8b: web demo v1 (gauges, sliders) | D9: Three.js demo v1 (corridor, KOS, nav-error ellipsoid, verdict panel) | 6/6 |
+| 10 | Feb 16–22 | S9: MVP freeze, results tables | D10: demo polish, replay JSON, split-screen nominal vs off-nominal | 4/8 |
+| 11 | Feb 23–Mar 1 | S9/S10: demo video, arXiv-style write-up, Docker, **tag `v0.1-mvp` (Mar 1)** | D11: validation appendix | 8/4 |
+| 12 | Mar 2–8 | buffer/fixes; optional Pixel console | D12: demo video storyboard + recording; write-up draft | 4/8 |
+| 13 | Mar 9–15 | polish | D13: write-up, Docker, **tag `v0.1-mvp` (Mar 15)** | 4/8 |
+| 14 | Mar 16–22 | Packaging week: READMEs, GIFs, resume bullets, decide what to make public (nothing is public now; no contact with anyone without Kevin's say-so) | | shared |
+| 15 | Mar 23–29 | Stretch (only if on schedule): slosh-laden target disturbance in docking contact (joint showpiece); Mission C latency/hold model | | shared |
+
+Watch items: SpaceX ship-to-ship propellant-transfer demo (Q1 2027; update slosh framing when public); DSpARC launch/webinar (Jan 2027; re-check Mission A/B/C scope); NASA IDSS IDD revisions.
+
+### Slosh-only task detail (unchanged from original plan)
 - [ ] **W1 · Dec 8–14, 2026** — Read Dodge 2000 ch. on equivalent mechanical models + AAS 25-173; derive/verify cylindrical pendulum formulas; set up repo skeleton, CMake, GoogleTest, pybind11, CI (GitHub Actions). Deliverable: `params` module + V1 test.
 - [ ] **W2 · Dec 15–21** — Planar single-tank rigid body + 1 pendulum (Lagrangian or Newton–Euler); RK4 integrator; energy check. Python notebook to visualize. V2.
 - [ ] **W3 · Dec 22–28** — Two docked vehicles + docking interface spring-damper; slosh in each tank; time-varying fill (transfer schedule); Bond-number regime labeling with CoolProp. (Holiday week: lighter.)
@@ -69,6 +94,8 @@ Assumes ~10–15 focused hrs/week. Dates are targets.
 - [ ] **W9 · Feb 2–8** — MVP freeze: results tables, demo video storyboard + recording (showmanship: split-screen baseline vs slosh-aware controller, live gauge spikes at docking contact). Optional Pixel 10 console prototype.
 - [ ] **W10 · Feb 9–15** — arXiv-style write-up (6–10 pp), README polish, reproducibility (Docker), tag `v0.1-mvp`.
 - [ ] **Watch:** SpaceX ship-to-ship transfer demo (Q1 2027) — update framing/figures when public; DSpARC launch/webinar (Jan 2027) — check Mission B scope.
+
+(Original week labels W1–W10 above map to S1–S10 in the combined table; original dates are superseded by the table.)
 
 ## 7. Deliverables
 1. Private repo `slosh-transfer-twin`: C++ core, bindings, control, MC harness, tests, CI.
