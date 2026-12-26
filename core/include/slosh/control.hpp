@@ -35,7 +35,7 @@ struct ControlStatus {
 
 class Controller {
  public:
-  explicit Controller(ControllerKind kind, PdGains pd = {}, MpcConfig mpc = {});
+  explicit Controller(ControllerKind kind, const PdGains& pd = {}, const MpcConfig& mpc = {});
 
   ControlCommand compute(const StackConfig& plant, const VecX& state, const ControlCommand& manual,
                          double time_s);

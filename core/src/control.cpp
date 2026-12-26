@@ -90,7 +90,7 @@ ControllerKind controller_kind_from_string(const std::string& name) {
   throw InputError("unknown controller: " + name);
 }
 
-Controller::Controller(ControllerKind kind, PdGains pd, MpcConfig mpc)
+Controller::Controller(ControllerKind kind, const PdGains& pd, const MpcConfig& mpc)
     : kind_(kind), pd_(pd), mpc_(mpc) {
   require(pd_.torque_limit_nm > 0.0, "PD torque limit must be positive");
   require(mpc_.horizon >= 2 && mpc_.horizon <= 40, "MPC horizon must be in [2, 40]");
@@ -113,7 +113,7 @@ ControlCommand Controller::mpc_command(const StackConfig& plant, const VecX& sta
   const auto x0 = reduced_state(state);
 
   Eigen::Matrix<double, kRed, kRed> a = Eigen::Matrix<double, kRed, kRed>::Zero();
-  Eigen::Matrix<double, kRed, 1> b = Eigen::Matrix<double, kRed, 1>::Zero();
+  Eigen::Matrix<double, kRed, 1> b;
   constexpr double kEps = 1.0e-5;
   // Linearize about the commanded settling thrust. Using a zero command would
   // drop orbital effective gravity to ~0 and freeze the pendulum model.

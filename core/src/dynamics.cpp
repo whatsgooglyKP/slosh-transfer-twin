@@ -186,7 +186,8 @@ double potential_energy(const RuntimeModel& runtime, const VecQ& q) {
 void add_force_at_point(const PointKin& point, double fx, double fz,
                         Eigen::Matrix<double, kNq, 1>& generalized) {
   for (int i = 0; i < kNq; ++i) {
-    generalized(i) += point.jac(0, i) * fx + point.jac(1, i) * fz;
+    // Write through coeffRef so the mutation is visible to static analysis.
+    generalized.coeffRef(i) += point.jac(0, i) * fx + point.jac(1, i) * fz;
   }
 }
 
