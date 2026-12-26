@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libeigen3-dev libgtest-dev pybind11-dev \
+            python3-pybind11 python3-numpy python3-scipy python3-matplotlib python3-pytest \
+            cppcheck
+      - name: Build and test
+        run: |
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=g++
+          cmake --build build -j
+          ./build/slosh_tests
+          python3 -m pytest tests/python -q
+          python3 validation/run_validation.py
+          python3 scripts/verify_scenarios.py
+      - name: Sanitizers
+        run: |
+          cmake -S . -B build-san -DCMAKE_CXX_COMPILER=g++ -DSLOSH_ENABLE_SANITIZERS=ON -DSLOSH_BUILD_PYTHON=OFF
+          cmake --build build-san -j
+          ./build-san/slosh_tests
+      - name: cppcheck
+        run: cppcheck --enable=warning,style --error-exitcode=1 -I core/include core/src
+
+  frontend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Emscripten
+        run: sudo apt-get update && sudo apt-get install -y emscripten libeigen3-dev
+      - name: Build WASM and frontend
+        run: |
+          ./scripts/build_wasm.sh
+          cd viz
+          npm install
+          npm test
+          npm run build

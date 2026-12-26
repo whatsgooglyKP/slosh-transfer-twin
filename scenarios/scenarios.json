@@ -1,0 +1,297 @@
+{
+  "disclaimer": "Independent educational simulation with representative parameters. Not SpaceX or NASA data or endorsement. Not flight-qualified.",
+  "scenarios": [
+    {
+      "id": "stage-01-campaign",
+      "stage": "1",
+      "title": "How many tankers, and how often?",
+      "engine": "process",
+      "briefing": "A depot waits in orbit while tankers arrive. Heat leak boils some propellant away. Choose tanker count, days between arrivals, and a heat leak. The published plan says more than 10 tankers. The heat leak itself is not public, so that knob is a representative assumption.",
+      "equations": ["Boil-off mass rate = heat leak / latent heat.", "Oxygen latent heat uses NIST TN 2126: 6.82 kJ/mol."],
+      "sources": ["NASA OIG IG-26-004", "NIST TN 2126"],
+      "controls": [
+        {"key": "knob1", "label": "Tankers", "min": 4, "max": 16, "step": 1},
+        {"key": "knob2", "label": "Days between tankers", "min": 3, "max": 14, "step": 1},
+        {"key": "knob3", "label": "Heat leak (W, assumed)", "min": 50, "max": 800, "step": 10}
+      ],
+      "defaults": {"engine": "process", "stage": "campaign", "duration_s": 80, "dt_s": 1, "knob1": 6, "knob2": 12, "knob3": 400},
+      "reference": {"engine": "process", "stage": "campaign", "duration_s": 80, "dt_s": 1, "knob1": 12, "knob2": 6, "knob3": 200},
+      "success": {"flag": true, "metric_c_min": 11},
+      "feedback": "Too few tankers, or arrivals that are too far apart, leave the depot short even before you argue about boil-off."
+    },
+    {
+      "id": "stage-02-boiloff",
+      "stage": "2",
+      "title": "Keep the waiting tank in its pressure band",
+      "engine": "process",
+      "briefing": "While the depot waits, boiled vapor raises tank pressure unless you vent. Depot studies discuss pressures around 100 to 350 kPa. Choose heat leak and vent setpoint.",
+      "equations": ["m_boil = Q * dt / h_fg", "Pressure rise uses a representative ullage volume and the ideal-gas law."],
+      "sources": ["Simonini et al., npj Microgravity 2024", "NIST TN 2126"],
+      "controls": [
+        {"key": "knob1", "label": "Heat leak (W, assumed)", "min": 50, "max": 5000, "step": 50},
+        {"key": "knob2", "label": "Vent setpoint (kPa)", "min": 80, "max": 400, "step": 5}
+      ],
+      "defaults": {"engine": "process", "stage": "boiloff", "duration_s": 20, "dt_s": 1, "knob1": 400, "knob2": 90},
+      "reference": {"engine": "process", "stage": "boiloff", "duration_s": 20, "dt_s": 1, "knob1": 400, "knob2": 250},
+      "success": {"flag": true},
+      "feedback": "If pressure sits on the vent line, look at the setpoint. If it never moves, the heat leak is tiny. Stay inside 100-350 kPa."
+    },
+    {
+      "id": "stage-03-rendezvous",
+      "stage": "3",
+      "title": "Close in without arriving hot",
+      "engine": "process",
+      "briefing": "The chaser is already near the depot. Relative motion in a circular orbit is not a straight line. Choose the starting drift and when to brake. Arrive close and slow. A hard brake also shakes the liquid in this simplified slosh proxy.",
+      "equations": ["Clohessy-Wiltshire: x'' - 2 n z' - 3 n^2 x = ax,  z'' + 2 n x' = az."],
+      "sources": ["Clohessy-Wiltshire relative motion", "Ars Technica 29 Apr 2024 on approach slosh"],
+      "controls": [
+        {"key": "knob1", "label": "Along-track rate (m/s)", "min": -1.0, "max": 0.2, "step": 0.05},
+        {"key": "knob2", "label": "Radial rate (m/s)", "min": -0.2, "max": 0.2, "step": 0.02},
+        {"key": "knob3", "label": "Brake start (s)", "min": 40, "max": 380, "step": 10},
+        {"key": "knob4", "label": "Brake accel (m/s^2)", "min": 0, "max": 0.04, "step": 0.002}
+      ],
+      "defaults": {"engine": "process", "stage": "rendezvous", "duration_s": 400, "dt_s": 1, "knob1": -0.2, "knob2": 0.1, "knob3": 390, "knob4": 0},
+      "reference": {"engine": "process", "stage": "rendezvous", "duration_s": 400, "dt_s": 1, "knob1": -0.7, "knob2": 0.02, "knob3": 220, "knob4": 0.02},
+      "success": {"flag": true, "metric_a_max": 60, "metric_b_max": 0.2},
+      "feedback": "If range stays large, you never closed. If range is small but the rate is high, the brake started too late or was too weak."
+    },
+    {
+      "id": "stage-04-docking",
+      "stage": "4",
+      "title": "Hit the contact window",
+      "engine": "process",
+      "briefing": "Starship docking limits are not public. This drill uses the IDSS Rev G initial-contact table as a labeled stand-in: closing rate 0.05 to 0.10 m/s, lateral rate 0.04 m/s, lateral miss 0.10 m, pitch 4 deg. Stay inside that window and keep the representative contact load down.",
+      "equations": ["Contact load grows with closing speed through the representative dock damper."],
+      "sources": ["IDSS IDD Rev G, Table 3.3.1.1-2, 23 Jan 2026"],
+      "controls": [
+        {"key": "knob1", "label": "Closing rate (m/s)", "min": 0.0, "max": 0.25, "step": 0.01},
+        {"key": "knob2", "label": "Lateral rate (m/s)", "min": 0.0, "max": 0.12, "step": 0.005},
+        {"key": "knob3", "label": "Lateral miss (m)", "min": 0.0, "max": 0.25, "step": 0.01},
+        {"key": "knob4", "label": "Pitch miss (deg)", "min": 0.0, "max": 8.0, "step": 0.5}
+      ],
+      "defaults": {"engine": "process", "stage": "docking", "duration_s": 2, "dt_s": 0.01, "knob1": 0.22, "knob2": 0.08, "knob3": 0.18, "knob4": 6},
+      "reference": {"engine": "process", "stage": "docking", "duration_s": 2, "dt_s": 0.01, "knob1": 0.08, "knob2": 0.01, "knob3": 0.02, "knob4": 1},
+      "success": {"flag": true},
+      "feedback": "Check each contact number against the stand-in window. One miss is enough to fail, even if the others look fine."
+    },
+    {
+      "id": "stage-05-coupling",
+      "stage": "5",
+      "title": "Mate the coupler cleanly",
+      "engine": "process",
+      "briefing": "After docking, the fluid coupler has to seal. Public notes say NASA tested a developmental cryocoupler with liquid nitrogen, including misaligned mating. No public leak curve is used here. The leak number is a representative proxy.",
+      "equations": ["Leak proxy rises with misalignment and seal temperature difference. Thresholds are assumed."],
+      "sources": ["NASA, 26 Jun 2026, cryocoupler test note", "NASA ISCPT briefing 2025"],
+      "controls": [
+        {"key": "knob1", "label": "Misalignment (m)", "min": 0, "max": 0.02, "step": 0.001},
+        {"key": "knob2", "label": "Seal delta-T (K)", "min": 0, "max": 30, "step": 1}
+      ],
+      "defaults": {"engine": "process", "stage": "coupling", "duration_s": 2, "dt_s": 0.5, "knob1": 0.012, "knob2": 18},
+      "reference": {"engine": "process", "stage": "coupling", "duration_s": 2, "dt_s": 0.5, "knob1": 0.002, "knob2": 3},
+      "success": {"flag": true},
+      "feedback": "A warm, crooked seal leaks more in this proxy. Bring both knobs down and watch the leak trace."
+    },
+    {
+      "id": "stage-06a-settling",
+      "stage": "6a",
+      "title": "Settle the liquid, and watch Bond number",
+      "engine": "process",
+      "briefing": "A small acceleration pushes liquid toward the outlet. The pendulum frequency rises with that acceleration. Bond number Bo = rho a R^2 / sigma says when surface tension takes over. Below about 10, this pendulum picture is marked invalid.",
+      "equations": ["omega = sqrt(a / L)", "Bo = rho * a * R^2 / sigma"],
+      "sources": ["Dodge 2000", "NASA NTRS 20160008014", "NIST LOX properties at 0.100 MPa"],
+      "controls": [
+        {"key": "knob1", "label": "Settling accel (m/s^2)", "min": 0.000001, "max": 0.2, "step": 0.001}
+      ],
+      "defaults": {"engine": "process", "stage": "settling", "duration_s": 8, "dt_s": 0.05, "knob1": 0.000001},
+      "reference": {"engine": "process", "stage": "settling", "duration_s": 8, "dt_s": 0.05, "knob1": 0.05},
+      "success": {"flag": true, "metric_b_min": 10},
+      "feedback": "If the banner says the model is invalid, the acceleration is too small for this tank and fluid. If slosh is still large, wait longer or settle harder."
+    },
+    {
+      "id": "stage-06b-pmd",
+      "stage": "6b",
+      "title": "Keep liquid on the screen",
+      "engine": "process",
+      "briefing": "Without settling, a liquid acquisition screen can hold liquid at the outlet only while the pressure drop stays below a bubble point. That bubble point is a representative assumption. Too much flow or shaking uncovers the outlet.",
+      "equations": ["Screen holds while delta-P stays below the assumed bubble point."],
+      "sources": ["NASA ISCPT settled vs unsettled sequences"],
+      "controls": [
+        {"key": "knob1", "label": "Flow demand", "min": 0.2, "max": 6, "step": 0.2},
+        {"key": "knob2", "label": "Tank motion", "min": 0, "max": 4, "step": 0.1}
+      ],
+      "defaults": {"engine": "process", "stage": "pmd", "duration_s": 6, "dt_s": 0.1, "knob1": 5, "knob2": 3},
+      "reference": {"engine": "process", "stage": "pmd", "duration_s": 6, "dt_s": 0.1, "knob1": 1.0, "knob2": 0.2},
+      "success": {"flag": true},
+      "feedback": "Watch the screen pressure trace. If it crosses the bubble line, the outlet starts ingesting gas."
+    },
+    {
+      "id": "stage-07-gauging",
+      "stage": "7",
+      "title": "Stop on a noisy gauge",
+      "engine": "process",
+      "briefing": "The true fill is hidden. You see a gauge with bias and noise. Choose the fill you command the transfer to stop at. The target true fill is 0.55. NASA RFMG flight errors are context only; this gauge is not RFMG.",
+      "equations": ["Gauged fill = true fill + bias + noise."],
+      "sources": ["NASA ISCPT gauging methods", "NASA RFMG IM-1 results as context only"],
+      "controls": [
+        {"key": "knob1", "label": "Commanded stop fill", "min": 0.40, "max": 0.70, "step": 0.005},
+        {"key": "knob2", "label": "Gauge bias", "min": -0.03, "max": 0.03, "step": 0.005}
+      ],
+      "defaults": {"engine": "process", "stage": "gauging", "duration_s": 30, "dt_s": 0.2, "knob1": 0.48, "knob2": 0.02, "seed": 1},
+      "reference": {"engine": "process", "stage": "gauging", "duration_s": 30, "dt_s": 0.2, "knob1": 0.55, "knob2": 0.0, "seed": 1},
+      "success": {"flag": true, "metric_b_max": 0.015},
+      "feedback": "Compare the gauge trace with the true-fill trace after the run. Bias makes a perfect-looking gauge stop at the wrong true fill."
+    },
+    {
+      "id": "stage-08-pressure",
+      "stage": "8",
+      "title": "Set the pressure difference",
+      "engine": "process",
+      "briefing": "Public SpaceX discussion says the transfer flow comes from a pressure difference across the umbilical. Choose donor and receiver pressures. Keep the difference in a playable band and stay inside the 100-350 kPa study range.",
+      "equations": ["Delta P = P_donor - P_receiver."],
+      "sources": ["Ars Technica, 29 Apr 2024", "Simonini et al. 2024 pressure band"],
+      "controls": [
+        {"key": "knob1", "label": "Donor pressure (kPa)", "min": 80, "max": 400, "step": 5},
+        {"key": "knob2", "label": "Receiver pressure (kPa)", "min": 80, "max": 400, "step": 5}
+      ],
+      "defaults": {"engine": "process", "stage": "pressure", "duration_s": 2, "dt_s": 0.5, "knob1": 180, "knob2": 175},
+      "reference": {"engine": "process", "stage": "pressure", "duration_s": 2, "dt_s": 0.5, "knob1": 220, "knob2": 160},
+      "success": {"flag": true},
+      "feedback": "Too little difference will not drive flow. Too much, or a pressure outside the study band, fails the drill."
+    },
+    {
+      "id": "stage-09-chill-line",
+      "stage": "9",
+      "title": "Chill the transfer line",
+      "engine": "process",
+      "briefing": "Warm hardware boils the first cryogen that touches it. Choose flow and whether the flow is pulsed. Cool the line without spending more propellant than you need. Wall mass and heat transfer are representative.",
+      "equations": ["Wall cools faster when more cold liquid flows past it."],
+      "sources": ["NASA ISCPT chilldown step", "Kutter et al. NASA/TM-2006-214411 pulse chilldown discussion"],
+      "controls": [
+        {"key": "knob1", "label": "Chill flow", "min": 0.2, "max": 10, "step": 0.2},
+        {"key": "knob2", "label": "Pulse mode (0 or 1)", "min": 0, "max": 1, "step": 1}
+      ],
+      "defaults": {"engine": "process", "stage": "chill_line", "duration_s": 40, "dt_s": 0.2, "knob1": 0.4, "knob2": 1},
+      "reference": {"engine": "process", "stage": "chill_line", "duration_s": 40, "dt_s": 0.2, "knob1": 4.0, "knob2": 0},
+      "success": {"flag": true, "metric_a_max": 110},
+      "feedback": "If the wall is still warm at the end, the flow was too small or spent too much time off. Pulsing saves fluid only if the line still gets cold."
+    },
+    {
+      "id": "stage-10-chv",
+      "stage": "10",
+      "title": "Charge, hold, vent",
+      "engine": "process",
+      "briefing": "A warm receiving tank can be cooled by injecting a little liquid, holding while it boils, then venting. A 1991 NASA ground test started near 440 R. Choose cycles and charge size. Wall thermal mass here is representative.",
+      "equations": ["Each charge removes heat through the latent heat of the boiled liquid."],
+      "sources": ["Chato and Sanabria, NASA TM-104458", "NIST TN 2126 oxygen latent heat"],
+      "controls": [
+        {"key": "knob1", "label": "CHV cycles", "min": 1, "max": 12, "step": 1},
+        {"key": "knob2", "label": "Charge size (kg, assumed)", "min": 0.5, "max": 25, "step": 0.5}
+      ],
+      "defaults": {"engine": "process", "stage": "chv", "duration_s": 20, "dt_s": 1, "knob1": 2, "knob2": 1},
+      "reference": {"engine": "process", "stage": "chv", "duration_s": 20, "dt_s": 1, "knob1": 6, "knob2": 20},
+      "success": {"flag": true, "metric_a_max": 120},
+      "feedback": "The wall temperature steps down once per cycle. If it is still warm, add cycles or charge, then check how much you vented."
+    },
+    {
+      "id": "stage-11-transfer",
+      "stage": "11",
+      "title": "Transfer with the docked slosh model",
+      "engine": "slosh",
+      "briefing": "Now the liquid moves between the two docked vehicles in the pendulum dynamics twin. Fill changes the slosh frequency. Choose transfer rate, settling thrust, and controller. Hit the mass window without treating this as a flight prediction.",
+      "equations": ["Pendulum length and slosh mass follow Dodge cylindrical formulas.", "Interface load is the dock spring-damper force."],
+      "sources": ["Dodge 2000", "representative stack assumptions in the twin"],
+      "controls": [
+        {"key": "transfer_rate_kg_s", "label": "Transfer rate (kg/s)", "min": 20, "max": 180, "step": 5},
+        {"key": "axial_force_n", "label": "Settling thrust (N)", "min": 400, "max": 4000, "step": 100},
+        {"key": "controller", "label": "Controller", "type": "choice", "options": ["manual", "pd", "mpc"]}
+      ],
+      "defaults": {"plant": "orbital", "duration_s": 12, "dt_s": 0.005, "output_dt_s": 0.05, "transfer_rate_kg_s": 160, "axial_force_n": 800, "controller": "manual", "fill1": 0.62, "fill2": 0.28, "phi1_0": 0.08},
+      "reference": {"plant": "orbital", "duration_s": 12, "dt_s": 0.005, "output_dt_s": 0.05, "transfer_rate_kg_s": 70, "axial_force_n": 2800, "controller": "pd", "fill1": 0.62, "fill2": 0.28, "phi1_0": 0.05},
+      "success": {"transferred_min": 780, "transferred_max": 900, "peak_lateral_max": 35000, "require_valid": true},
+      "feedback": "Too fast a rate overshoots the mass window. Too little settling thrust drops Bond number and the twin marks the pendulum model invalid."
+    },
+    {
+      "id": "stage-12-receiver",
+      "stage": "12",
+      "title": "Fill without venting liquid",
+      "engine": "process",
+      "briefing": "As the receiver fills, pressure rises. A vent can hold pressure, but if the tank is nearly full the vent can pass liquid. Choose start pressure, fill rate, and vent setpoint.",
+      "equations": ["Pressure rises with fill in this lumped receiver model."],
+      "sources": ["NASA ISCPT receiver pressure management", "Chung et al. no-vent fill discussion"],
+      "controls": [
+        {"key": "knob1", "label": "Start pressure (kPa)", "min": 100, "max": 250, "step": 5},
+        {"key": "knob2", "label": "Fill rate (1/s)", "min": 0.002, "max": 0.03, "step": 0.001},
+        {"key": "knob3", "label": "Vent setpoint (kPa)", "min": 150, "max": 360, "step": 5}
+      ],
+      "defaults": {"engine": "process", "stage": "receiver", "duration_s": 28, "dt_s": 0.2, "knob1": 200, "knob2": 0.03, "knob3": 220},
+      "reference": {"engine": "process", "stage": "receiver", "duration_s": 20, "dt_s": 0.2, "knob1": 140, "knob2": 0.01, "knob3": 280},
+      "success": {"flag": true},
+      "feedback": "If fill climbs past the ullage margin, slow down. If pressure rides the vent while the tank is very full, the model treats that as liquid vent risk."
+    },
+    {
+      "id": "stage-13-stop",
+      "stage": "13",
+      "title": "Stop with ullage left",
+      "engine": "process",
+      "briefing": "Stop when the fill target is reached, and leave room for liquid to expand. RRM3 ground tests reported liquid lock and a burst disk when liquid expanded faster than the vent could relieve. Choose the stop fill.",
+      "equations": ["Ullage fraction = 1 - fill fraction."],
+      "sources": ["NASA ISCPT stop-transfer step", "RRM3 NTRS 20190027535"],
+      "controls": [
+        {"key": "knob1", "label": "Stop fill", "min": 0.45, "max": 0.70, "step": 0.005}
+      ],
+      "defaults": {"engine": "process", "stage": "stop", "duration_s": 12, "dt_s": 0.2, "knob1": 0.66},
+      "reference": {"engine": "process", "stage": "stop", "duration_s": 12, "dt_s": 0.2, "knob1": 0.55},
+      "success": {"flag": true},
+      "feedback": "Stopping early misses the target. Stopping late eats the ullage margin."
+    },
+    {
+      "id": "stage-14-purge",
+      "stage": "14",
+      "title": "Blow the line down",
+      "engine": "process",
+      "briefing": "Before the coupler separates, the line has to be depressurized. Choose purge rate and watch residual pressure and lost mass. The blowdown law is representative.",
+      "equations": ["Line pressure falls while the purge valve is open."],
+      "sources": ["NASA ISCPT purge and depressurize step"],
+      "controls": [
+        {"key": "knob1", "label": "Purge rate", "min": 1, "max": 40, "step": 1}
+      ],
+      "defaults": {"engine": "process", "stage": "purge", "duration_s": 10, "dt_s": 0.2, "knob1": 2},
+      "reference": {"engine": "process", "stage": "purge", "duration_s": 10, "dt_s": 0.2, "knob1": 20},
+      "success": {"flag": true, "metric_a_max": 20},
+      "feedback": "If pressure is still high at the end, the purge was too weak or too short. A harder purge also throws away more mass."
+    },
+    {
+      "id": "stage-15-separation",
+      "stage": "15",
+      "title": "Separate without ringing the tanks",
+      "engine": "slosh",
+      "briefing": "A separation impulse shakes the liquid in the docked-stack twin, now at the post-transfer fills. Choose the impulse size. The controller can help attitude, but a large shove still shows up as slosh and dock load.",
+      "equations": ["A lateral impulse excites the pendulum and the docking interface."],
+      "sources": ["representative docked-stack dynamics"],
+      "controls": [
+        {"key": "pulse_force_n", "label": "Separation impulse force (N)", "min": 0, "max": 5000, "step": 100},
+        {"key": "controller", "label": "Controller", "type": "choice", "options": ["manual", "pd", "mpc"]}
+      ],
+      "defaults": {"plant": "orbital", "duration_s": 8, "dt_s": 0.005, "output_dt_s": 0.05, "axial_force_n": 2500, "fill1": 0.45, "fill2": 0.50, "controller": "manual", "phi1_0": 0.02, "pulse_force_n": 4000, "pulse_start_s": 0.5, "pulse_duration_s": 0.3},
+      "reference": {"plant": "orbital", "duration_s": 8, "dt_s": 0.005, "output_dt_s": 0.05, "axial_force_n": 2500, "fill1": 0.45, "fill2": 0.50, "controller": "pd", "phi1_0": 0.02, "pulse_force_n": 800, "pulse_start_s": 0.5, "pulse_duration_s": 0.3},
+      "success": {"peak_slosh_max": 0.03, "peak_lateral_max": 300, "require_valid": true},
+      "feedback": "If slosh and lateral load jump together, the impulse was large. Compare the overlay with the target trace."
+    },
+    {
+      "id": "stage-16-fault",
+      "stage": "16",
+      "title": "Catch the rising pressure",
+      "engine": "process",
+      "briefing": "A fault drill: pressure climbs while a valve stays open. Close it before the assumed safe window ends. NASA ISCPT hazard lists include leakage and fluid state change. The abort clock here is a game rule.",
+      "equations": ["Pressure rises while the valve is open and relaxes after it closes."],
+      "sources": ["NASA ISCPT hazard list", "RRM3 stalled-transfer reporting as context"],
+      "controls": [
+        {"key": "knob1", "label": "Abort time (s)", "min": 0.5, "max": 8, "step": 0.5}
+      ],
+      "defaults": {"engine": "process", "stage": "fault", "duration_s": 8, "dt_s": 0.1, "knob1": 7},
+      "reference": {"engine": "process", "stage": "fault", "duration_s": 8, "dt_s": 0.1, "knob1": 3},
+      "success": {"flag": true},
+      "feedback": "Watch the pressure trace. If it is still climbing at the end, the abort came too late."
+    }
+  ]
+}

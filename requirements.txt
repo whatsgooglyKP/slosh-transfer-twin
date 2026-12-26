@@ -1,0 +1,7 @@
+# Native Python packages are provided by the documented apt/Docker environment.
+# Versions used in this build:
+# numpy 1.26.4
+# scipy 1.11.4
+# matplotlib 3.6.3
+# pytest 7.4.4
+# pybind11 2.11.1
