@@ -277,9 +277,7 @@ Eigen::Matrix<double, kNq, 1> generalized_forces(const RuntimeModel& runtime, co
     const double fz = f_lat * s + f_ax * c;
     add_force_at_point(p2, fx, fz, force);
     add_force_at_point(p1, -fx, -fz, force);
-  }
 
-  if (runtime.dock_attached) {
     const double dth = q[6] - q[2];
     const double dthdot = qd[6] - qd[2];
     const double torsion =
