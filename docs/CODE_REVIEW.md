@@ -1,6 +1,14 @@
 # Code review
 
-Review date: 2026-12-26. Scope: the MVP implementation on this branch.
+Review date: 2026-12-26, with a follow-up on 2026-12-28. Scope: the implementation on this branch.
+
+## 2026-12-28 follow-up
+
+- Mikishev finite-depth damping now follows Yang and West, AIAA 2012-4294, Eq. (3), with unit checks at h/R = 0.3, 0.6, 1.0, and 2.0.
+- MPC keeps the affine operating-point term, uses a shorter prediction step, and adds a pitch-integral trim. On the checked disturbance case it beat PD on pitch RMS, slosh RMS, and effort, with zero fallbacks.
+- Dock loads are computed in the dock frame. The dock releases at undock. JSON requests use a real parser.
+- Stage 15 now requires clearance after release, so a zero separation force fails for the manual default.
+- Remaining gaps: several process stages are still lumped models, Stage 15 MPC lateral load was higher than PD in the separation probe, and the 3D scene is improved but still a simplified vehicle model.
 
 ## What holds up
 

@@ -94,6 +94,7 @@ export function App() {
   const [error, setError] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const mountRef = useRef<HTMLDivElement>(null);
+  const attemptSeq = useRef(1);
   const plotRef = useRef<HTMLCanvasElement>(null);
 
   const active = scenarios.find((scenario) => scenario.id === activeId) ?? null;
@@ -105,7 +106,9 @@ export function App() {
       .then((response) => response.json())
       .then((data: { scenarios: Scenario[] }) => {
         setScenarios(data.scenarios);
-        setActiveId(data.scenarios[0]?.id ?? "");
+        const preview = new URLSearchParams(window.location.search).get("stage");
+        const chosen = data.scenarios.find((scenario) => scenario.id === preview) ?? data.scenarios[0];
+        setActiveId(chosen?.id ?? "");
         setValues(data.scenarios[0]?.defaults ?? {});
       })
       .catch((err: Error) => setError(err.message));
@@ -134,7 +137,7 @@ export function App() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#050b10");
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-    camera.position.set(7.5, 3.2, 8.5);
+    camera.position.set(10.5, 1.6, 12.5);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     mount.appendChild(renderer.domElement);
     const resize = () => {
@@ -151,34 +154,56 @@ export function App() {
     key.position.set(4, 8, 3);
     scene.add(key);
 
-    const makeShip = (color: number, y: number) => {
+    const steel = (color: number, metal = 0.72) =>
+      new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: 0.32 });
+    const makeShip = (kind: "tanker" | "depot", y: number) => {
       const group = new THREE.Group();
-      const body = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.72, 0.78, 3.4, 28),
-        new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.38 }),
-      );
-      const nose = new THREE.Mesh(
-        new THREE.ConeGeometry(0.72, 1.1, 28),
-        new THREE.MeshStandardMaterial({ color: 0xd9e2ea, metalness: 0.2, roughness: 0.4 }),
-      );
-      nose.position.y = 2.2;
+      const radius = kind === "tanker" ? 0.62 : 0.78;
+      const height = kind === "tanker" ? 3.6 : 2.8;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 36), steel(kind === "tanker" ? 0xc5ced6 : 0x9aa7b2));
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.05, radius * 1.12, 0.45, 28), steel(0x6d7780, 0.55));
+      skirt.position.y = -height / 2 - 0.1;
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(radius, kind === "tanker" ? 1.15 : 0.7, 32), steel(0xe7eef4, 0.4));
+      nose.position.y = height / 2 + (kind === "tanker" ? 0.5 : 0.28);
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.55, 0.05, 10, 28), steel(0xd7b56a, 0.6));
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = kind === "tanker" ? height / 2 : -height / 2;
       const tank = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.58, 0.58, 1.7, 24),
-        new THREE.MeshStandardMaterial({ color: 0x7ec8c3, transparent: true, opacity: 0.28 }),
+        new THREE.CylinderGeometry(radius * 0.78, radius * 0.78, height * 0.55, 28, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x8fd4cf, transparent: true, opacity: 0.22, side: THREE.DoubleSide }),
       );
-      tank.position.y = -0.2;
-      const bob = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 16, 16),
-        new THREE.MeshStandardMaterial({ color: 0xe0b15a }),
+      const liquid = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 0.74, radius * 0.74, height * 0.28, 28),
+        new THREE.MeshStandardMaterial({ color: 0x3aa0c8, transparent: true, opacity: 0.55 }),
       );
-      bob.position.set(0.25, -0.7, 0);
-      group.add(body, nose, tank, bob);
+      liquid.position.y = -height * 0.08;
+      const surface = new THREE.Mesh(
+        new THREE.CircleGeometry(radius * 0.74, 28),
+        new THREE.MeshStandardMaterial({ color: 0xb9f0ff, transparent: true, opacity: 0.7, side: THREE.DoubleSide }),
+      );
+      surface.rotation.x = Math.PI / 2;
+      surface.position.y = height * 0.06;
+      const bob = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 16), steel(0xe0b15a, 0.3));
+      bob.position.set(0, -0.15, 0);
+      const plume = new THREE.Mesh(
+        new THREE.ConeGeometry(0.12, 0.7, 12),
+        new THREE.MeshBasicMaterial({ color: 0x9ad7ff, transparent: true, opacity: 0.0 }),
+      );
+      plume.position.y = -height / 2 - 0.55;
+      plume.rotation.x = Math.PI;
+      group.add(body, skirt, nose, collar, tank, liquid, surface, bob, plume);
       group.position.y = y;
-      group.userData.bob = bob;
+      group.userData = { bob, surface, liquid, plume };
       return group;
     };
-    const lower = makeShip(0x8aa0b5, -1.5);
-    const upper = makeShip(0xc5d0d8, 2.3);
+    const lower = makeShip("tanker", -1.7);
+    const upper = makeShip("depot", 2.15);
+    const earth = new THREE.Mesh(
+      new THREE.SphereGeometry(8, 32, 24),
+      new THREE.MeshStandardMaterial({ color: 0x1d4f78, roughness: 0.8 }),
+    );
+    earth.position.set(-6, -9, -10);
+    scene.add(earth);
     scene.add(lower, upper);
     const dock = new THREE.Mesh(
       new THREE.TorusGeometry(0.42, 0.05, 10, 28),
@@ -202,11 +227,17 @@ export function App() {
       if (sample && "theta1" in sample) {
         lower.rotation.z = sample.theta1;
         upper.rotation.z = sample.theta2;
-        (lower.userData.bob as THREE.Mesh).position.x = Math.sin(sample.phi1_rad) * 0.45;
-        (upper.userData.bob as THREE.Mesh).position.x = Math.sin(sample.phi2_rad) * 0.45;
+        (lower.userData.bob as THREE.Mesh).position.x = Math.sin(sample.phi1_rad) * 0.42;
+        (upper.userData.bob as THREE.Mesh).position.x = Math.sin(sample.phi2_rad) * 0.42;
+        (lower.userData.surface as THREE.Mesh).rotation.z = sample.phi1_rad;
+        (upper.userData.surface as THREE.Mesh).rotation.z = sample.phi2_rad;
+        ((lower.userData.plume as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.55;
+        ((upper.userData.plume as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.35;
       } else {
-        lower.rotation.z = Math.sin(frame) * 0.03;
-        upper.rotation.z = Math.sin(frame + 0.4) * 0.03;
+        lower.rotation.z = 0;
+        upper.rotation.z = 0;
+        ((lower.userData.plume as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0;
+        ((upper.userData.plume as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0;
       }
       camera.lookAt(0, 0.4, 0);
       renderer.render(scene, camera);
@@ -238,7 +269,7 @@ export function App() {
       const result = runTwin(mod, request);
       const passed = evaluateSuccess(result, active.success);
       const record: Attempt = {
-        id: history.length + 1,
+        id: attemptSeq.current++,
         scenarioId: active.id,
         request,
         result,
@@ -272,7 +303,7 @@ export function App() {
             <button
               key={scenario.id}
               className={scenario.id === activeId ? "active" : ""}
-              disabled={!unlocked.includes(scenario.id)}
+              disabled={!unlocked.includes(scenario.id) && scenario.id !== activeId}
               onClick={() => setActiveId(scenario.id)}
             >
               Stage {scenario.stage}
@@ -292,6 +323,12 @@ export function App() {
                 <h2>
                   Stage {active.stage}: {active.title}
                 </h2>
+                <div className="row sticky-run">
+                  <button className="primary" onClick={runAttempt} disabled={!mod || busy}>
+                    Run attempt
+                  </button>
+                  <button onClick={() => setValues({ ...active.defaults })}>Reset inputs</button>
+                </div>
                 <p>{active.briefing}</p>
                 {active.equations.map((equation) => (
                   <div className="eq" key={equation}>
@@ -327,6 +364,21 @@ export function App() {
                       <span>{String(values[control.key] ?? "")}</span>
                     </label>
                   ))}
+                </div>
+                <div className="hud">
+                  {(() => {
+                    const samples = (attempt?.result.samples as Record<string, number>[] | undefined) ?? [];
+                    const last = samples[samples.length - 1];
+                    const bond = Number(attempt?.result.metric_c ?? last?.bond1 ?? 0);
+                    return (
+                      <>
+                        <span>Bond {bond ? bond.toFixed(2) : "—"}</span>
+                        <span>Slosh {last && "phi1_rad" in last ? `${(last.phi1_rad * 57.3).toFixed(2)} deg` : "—"}</span>
+                        <span>Dock load {attempt?.result.peak_lateral_load_n != null ? `${Number(attempt.result.peak_lateral_load_n).toFixed(1)} N` : "—"}</span>
+                        <span>Fill {last && "fill1" in last ? last.fill1.toFixed(3) : "—"}</span>
+                      </>
+                    );
+                  })()}
                 </div>
                 <div className="row">
                   <button className="primary" onClick={runAttempt} disabled={!mod || busy}>

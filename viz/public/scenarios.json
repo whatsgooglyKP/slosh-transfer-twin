@@ -7,8 +7,8 @@
       "title": "How many tankers, and how often?",
       "engine": "process",
       "briefing": "A depot waits in orbit while tankers arrive. Heat leak boils some propellant away. Choose tanker count, days between arrivals, and a heat leak. The published plan says more than 10 tankers. The heat leak itself is not public, so that knob is a representative assumption.",
-      "equations": ["Boil-off mass rate = heat leak / latent heat.", "Oxygen latent heat uses NIST TN 2126: 6.82 kJ/mol."],
-      "sources": ["NASA OIG IG-26-004", "NIST TN 2126"],
+      "equations": ["Boil-off mass rate = heat leak / latent heat.", "Oxygen latent heat uses NIST TN 2126-upd1: 6.82 kJ/mol."],
+      "sources": ["NASA OIG IG-26-004 tanker-count context", "NIST TN 2126-upd1"],
       "controls": [
         {"key": "knob1", "label": "Tankers", "min": 4, "max": 16, "step": 1},
         {"key": "knob2", "label": "Days between tankers", "min": 3, "max": 14, "step": 1},
@@ -26,7 +26,7 @@
       "engine": "process",
       "briefing": "While the depot waits, boiled vapor raises tank pressure unless you vent. Depot studies discuss pressures around 100 to 350 kPa. Choose heat leak and vent setpoint.",
       "equations": ["m_boil = Q * dt / h_fg", "Pressure rise uses a representative ullage volume and the ideal-gas law."],
-      "sources": ["Simonini et al., npj Microgravity 2024", "NIST TN 2126"],
+      "sources": ["Simonini et al., npj Microgravity 2024", "NIST TN 2126-upd1"],
       "controls": [
         {"key": "knob1", "label": "Heat leak (W, assumed)", "min": 50, "max": 5000, "step": 50},
         {"key": "knob2", "label": "Vent setpoint (kPa)", "min": 80, "max": 400, "step": 5}
@@ -50,9 +50,9 @@
         {"key": "knob3", "label": "Brake start (s)", "min": 40, "max": 380, "step": 10},
         {"key": "knob4", "label": "Brake accel (m/s^2)", "min": 0, "max": 0.04, "step": 0.002}
       ],
-      "defaults": {"engine": "process", "stage": "rendezvous", "duration_s": 400, "dt_s": 1, "knob1": -0.2, "knob2": 0.1, "knob3": 390, "knob4": 0},
-      "reference": {"engine": "process", "stage": "rendezvous", "duration_s": 400, "dt_s": 1, "knob1": -0.7, "knob2": 0.02, "knob3": 220, "knob4": 0.02},
-      "success": {"flag": true, "metric_a_max": 60, "metric_b_max": 0.2},
+      "defaults": {"engine": "process", "stage": "rendezvous", "duration_s": 400, "dt_s": 1, "knob1": -0.2, "knob2": 0.1, "knob3": 380, "knob4": 0},
+      "reference": {"engine": "process", "stage": "rendezvous", "duration_s": 400, "dt_s": 1, "knob1": -0.7, "knob2": 0.02, "knob3": 180, "knob4": 0.008},
+      "success": {"flag": true, "metric_a_max": 60, "metric_b_max": 0.2, "metric_c_max": 0.32},
       "feedback": "If range stays large, you never closed. If range is small but the rate is high, the brake started too late or was too weak."
     },
     {
@@ -60,7 +60,7 @@
       "stage": "4",
       "title": "Hit the contact window",
       "engine": "process",
-      "briefing": "Starship docking limits are not public. This drill uses the IDSS Rev G initial-contact table as a labeled stand-in: closing rate 0.05 to 0.10 m/s, lateral rate 0.04 m/s, lateral miss 0.10 m, pitch 4 deg. Stay inside that window and keep the representative contact load down.",
+      "briefing": "Starship docking limits are not public. This drill uses an ISS-era IDSS contact envelope as a labeled stand-in. Manage closing rate, lateral rate, lateral miss, and pitch together, and keep the representative contact load down. The briefing does not list the passing numbers.",
       "equations": ["Contact load grows with closing speed through the representative dock damper."],
       "sources": ["IDSS IDD Rev G, Table 3.3.1.1-2, 23 Jan 2026"],
       "controls": [
@@ -182,7 +182,7 @@
       "engine": "process",
       "briefing": "A warm receiving tank can be cooled by injecting a little liquid, holding while it boils, then venting. A 1991 NASA ground test started near 440 R. Choose cycles and charge size. Wall thermal mass here is representative.",
       "equations": ["Each charge removes heat through the latent heat of the boiled liquid."],
-      "sources": ["Chato and Sanabria, NASA TM-104458", "NIST TN 2126 oxygen latent heat"],
+      "sources": ["Chato and Sanabria, NASA TM-104458", "NIST TN 2126-upd1 oxygen latent heat"],
       "controls": [
         {"key": "knob1", "label": "CHV cycles", "min": 1, "max": 12, "step": 1},
         {"key": "knob2", "label": "Charge size (kg, assumed)", "min": 0.5, "max": 25, "step": 0.5}
@@ -205,9 +205,9 @@
         {"key": "axial_force_n", "label": "Settling thrust (N)", "min": 400, "max": 4000, "step": 100},
         {"key": "controller", "label": "Controller", "type": "choice", "options": ["manual", "pd", "mpc"]}
       ],
-      "defaults": {"plant": "orbital", "duration_s": 12, "dt_s": 0.005, "output_dt_s": 0.05, "transfer_rate_kg_s": 160, "axial_force_n": 800, "controller": "manual", "fill1": 0.62, "fill2": 0.28, "phi1_0": 0.08},
-      "reference": {"plant": "orbital", "duration_s": 12, "dt_s": 0.005, "output_dt_s": 0.05, "transfer_rate_kg_s": 70, "axial_force_n": 2800, "controller": "pd", "fill1": 0.62, "fill2": 0.28, "phi1_0": 0.05},
-      "success": {"transferred_min": 780, "transferred_max": 900, "peak_lateral_max": 35000, "require_valid": true},
+      "defaults": {"plant": "orbital", "duration_s": 12, "dt_s": 0.005, "output_dt_s": 0.05, "control_dt_s": 0.02, "transfer_rate_kg_s": 160, "axial_force_n": 800, "controller": "manual", "fill1": 0.62, "fill2": 0.28, "phi1_0": 0.08, "lateral_force_n": 180, "disturbance_torque_nm": 8000, "disturbance_start_s": 1.0, "disturbance_duration_s": 0.4},
+      "reference": {"plant": "orbital", "duration_s": 12, "dt_s": 0.005, "output_dt_s": 0.05, "control_dt_s": 0.02, "transfer_rate_kg_s": 70, "axial_force_n": 2800, "controller": "pd", "fill1": 0.62, "fill2": 0.28, "phi1_0": 0.05, "lateral_force_n": 180, "disturbance_torque_nm": 8000, "disturbance_start_s": 1.0, "disturbance_duration_s": 0.4},
+      "success": {"transferred_min": 780, "transferred_max": 900, "peak_slosh_max": 0.14, "peak_lateral_max": 2000, "require_valid": true},
       "feedback": "Too fast a rate overshoots the mass window. Too little settling thrust drops Bond number and the twin marks the pendulum model invalid."
     },
     {
@@ -265,16 +265,16 @@
       "stage": "15",
       "title": "Separate without ringing the tanks",
       "engine": "slosh",
-      "briefing": "A separation impulse shakes the liquid in the docked-stack twin, now at the post-transfer fills. Choose the impulse size. The controller can help attitude, but a large shove still shows up as slosh and dock load.",
-      "equations": ["A lateral impulse excites the pendulum and the docking interface."],
+      "briefing": "Release the dock, then choose a separation force and a controller. Zero force does not open a gap. Too much force rings the liquid. The 300 N lateral-load limit applies while the dock is still attached, before release.",
+      "equations": ["After release the vehicles coast apart. Clearance and separation rate decide success."],
       "sources": ["representative docked-stack dynamics"],
       "controls": [
-        {"key": "pulse_force_n", "label": "Separation impulse force (N)", "min": 0, "max": 5000, "step": 100},
+        {"key": "separation_force_n", "label": "Separation force (N)", "min": 0, "max": 4000, "step": 50},
         {"key": "controller", "label": "Controller", "type": "choice", "options": ["manual", "pd", "mpc"]}
       ],
-      "defaults": {"plant": "orbital", "duration_s": 8, "dt_s": 0.005, "output_dt_s": 0.05, "axial_force_n": 2500, "fill1": 0.45, "fill2": 0.50, "controller": "manual", "phi1_0": 0.02, "pulse_force_n": 4000, "pulse_start_s": 0.5, "pulse_duration_s": 0.3},
-      "reference": {"plant": "orbital", "duration_s": 8, "dt_s": 0.005, "output_dt_s": 0.05, "axial_force_n": 2500, "fill1": 0.45, "fill2": 0.50, "controller": "pd", "phi1_0": 0.02, "pulse_force_n": 800, "pulse_start_s": 0.5, "pulse_duration_s": 0.3},
-      "success": {"peak_slosh_max": 0.03, "peak_lateral_max": 300, "require_valid": true},
+      "defaults": {"plant": "orbital", "duration_s": 8, "dt_s": 0.005, "output_dt_s": 0.05, "control_dt_s": 0.02, "axial_force_n": 2500, "fill1": 0.45, "fill2": 0.50, "controller": "manual", "phi1_0": 0.04, "undock_time_s": 1.0, "separation_force_n": 0, "separation_duration_s": 0.5},
+      "reference": {"plant": "orbital", "duration_s": 8, "dt_s": 0.005, "output_dt_s": 0.05, "control_dt_s": 0.02, "axial_force_n": 2500, "fill1": 0.45, "fill2": 0.50, "controller": "mpc", "phi1_0": 0.04, "undock_time_s": 1.0, "separation_force_n": 700, "separation_duration_s": 0.5},
+      "success": {"peak_slosh_max": 0.06, "peak_lateral_max": 300, "clearance_min": 0.22, "require_valid": true},
       "feedback": "If slosh and lateral load jump together, the impulse was large. Compare the overlay with the target trace."
     },
     {

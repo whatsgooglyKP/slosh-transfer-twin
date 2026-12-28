@@ -36,7 +36,15 @@ def passed(result: dict, rule: dict) -> bool:
         return False
     if "peak_slosh_max" in rule and result.get("peak_abs_slosh_rad", 1e99) > rule["peak_slosh_max"]:
         return False
+    if "peak_slosh_max" in rule and result.get("peak_abs_slosh_rad", 1e99) > rule["peak_slosh_max"]:
+        return False
     if rule.get("require_valid") and result.get("any_invalid_regime"):
+        return False
+    if "clearance_min" in rule and result.get("final_clearance_m", -1e99) < rule["clearance_min"]:
+        return False
+    if "separation_rate_min" in rule and result.get("final_separation_rate_mps", -1e99) < rule["separation_rate_min"]:
+        return False
+    if "metric_c_max" in rule and result.get("metric_c", 1e99) > rule["metric_c_max"]:
         return False
     return True
 

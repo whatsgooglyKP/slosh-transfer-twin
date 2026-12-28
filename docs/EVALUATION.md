@@ -25,7 +25,18 @@ Seeded Monte Carlo, 12 cases per controller, seed 20261226, representative stack
 | PD | 0.003874 | 0.006010 | 11687 | 0 |
 | MPC | 0.002328 | 0.003763 | 50916 | 0 |
 
-On this dispersion set, MPC reduced median pointing error and used more control effort. That is a tradeoff, not a universal win. The comparison is qualitative relative to published slosh-aware MPC papers; those papers were not reproduced.
+The table above is the earlier Monte Carlo record. After the controller revision, a single disturbance case (8 s, initial pitch 0.03 rad, slosh 0.06 rad, 12 kN m torque pulse) measured:
+
+| Controller | RMS pitch (rad) | RMS slosh | Effort (N m s) | Fallbacks |
+| --- | --- | --- | --- | --- |
+| PD | 0.00755 | 0.0552 | 22844 | 0 |
+| MPC | 0.00678 | 0.0522 | 18969 | 0 |
+
+That case is a regression check, not a replacement for a fresh Monte Carlo. The earlier table still shows MPC using more effort on that dispersion set. Stage 15 lateral load was higher for MPC than for PD in the separation probe, so the separation challenge is not yet an MPC load win.
+
+## Difficulty sweep
+
+`scripts/sweep_difficulty.py` recorded pass fractions in `docs/sweep_results.json`. Stage 11 passed 6 of 8 coarse trials and Stage 15 passed 3 of 5. Several process stages still pass a large fraction of the coarse grid, so those challenges remain easier than the rest of the overhaul request.
 
 ## Scenario checks
 

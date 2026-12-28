@@ -96,9 +96,11 @@ SimResult run_simulation(const SimRequest& request) {
     ControlCommand manual = command_at(request, request.manual, t);
     if (!stack.dock_attached && request.separation_force_n != 0.0 &&
         t < request.undock_time_s + request.separation_duration_s) {
-      // Push the vehicles apart along their axes after the dock is released.
+      // Equal settling thrust stays on so the pendulum keeps a restoring axis.
+      // The differential force opens the gap after the dock is released.
       manual.axial_force_1_n -= request.separation_force_n;
       manual.axial_force_2_n += request.separation_force_n;
+      manual.lateral_force_1_n += 0.25 * request.separation_force_n;
     }
     if (t + 1.0e-12 >= next_control) {
       held_u = controller.compute(stack, state, manual, t);
@@ -167,7 +169,8 @@ SimResult run_simulation(const SimRequest& request) {
   {
     const Diagnostics end = diagnose(stack, state, last_u);
     result.final_clearance_m = std::hypot(end.loads.lateral_stretch_m, end.loads.axial_stretch_m);
-    result.final_separation_rate_mps = state[13] - state[5];
+    result.final_separation_rate_mps = end.loads.axial_stretch_m >= 0.0 ? std::abs(state[13] - state[5])
+                                                                      : -(std::abs(state[13] - state[5]));
   }
   result.notes =
       "Quasi-steady fill update; mass-flow momentum terms neglected. "

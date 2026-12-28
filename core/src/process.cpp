@@ -98,42 +98,72 @@ ProcessResult boiloff(const ProcessRequest& req) {
 }
 
 ProcessResult rendezvous(const ProcessRequest& req) {
-  // Planar Clohessy-Wiltshire. Mean motion uses a [REP] 400 km circular orbit
-  // and GM = 3.986004418e14 m^3/s^2 (standard Earth gravitational parameter).
+  // Planar Clohessy-Wiltshire integrated with RK4. Mean motion uses a [REP]
+  // 400 km circular orbit and GM = 3.986004418e14 m^3/s^2.
+  // The pendulum is the Dodge mode of the representative LOX tank, driven by
+  // the inertial lateral acceleration of the chaser.
   ProcessResult out;
   out.stage = "rendezvous";
   out.label_primary = "range_m";
   out.label_secondary = "closing_rate_mps";
   const double mu = 3.986004418e14;
-  const double radius = 6378137.0 + 400000.0;  // [REP] altitude; Earth radius WGS-84
+  const double radius = 6378137.0 + 400000.0;
   const double n = std::sqrt(mu / (radius * radius * radius));
-  double x = 180.0;  // along-track, m [REP] start, inside a short final approach
-  double z = -20.0;  // radial, m
+  const auto mode = cylindrical_pendulum_mode({1.5, 4.96}, 1.0, 0.05, 1);
+  const double length = mode.length_m;
+  double x = 180.0;
+  double z = -20.0;
   double vx = req.knob1;
   double vz = req.knob2;
   const double brake_start = req.knob3;
   const double brake_accel = std::abs(req.knob4);
-  double slosh = 0.02;
-  for (double t = 0.0; t <= req.duration_s + 1e-12; t += req.dt_s) {
+  double phi = 0.04;
+  double phi_dot = 0.0;
+  double peak_slosh = std::abs(phi);
+
+  auto deriv = [&](double t, double px, double pz, double pvx, double pvz, double pphi, double pdot,
+                   double& dx, double& dz, double& dvx, double& dvz, double& dphi, double& ddot) {
+    (void)pz;
     const bool brake = t >= brake_start;
-    const double ax = brake ? -std::copysign(brake_accel, vx == 0.0 ? 1.0 : vx) : 0.0;
-    const double az = brake ? -std::copysign(0.25 * brake_accel, vz == 0.0 ? 1.0 : vz) : 0.0;
-    const double ax_cw = 2.0 * n * vz + 3.0 * n * n * x + ax;
-    const double az_cw = -2.0 * n * vx + az;
-    vx += ax_cw * req.dt_s;
-    vz += az_cw * req.dt_s;
-    x += vx * req.dt_s;
-    z += vz * req.dt_s;
-    slosh += (0.15 * std::hypot(ax, az) - 0.02 * slosh) * req.dt_s;
-    push(out, t, std::hypot(x, z), std::hypot(vx, vz), slosh);
+    const double bx = brake ? -std::copysign(brake_accel, pvx == 0.0 ? 1.0 : pvx) : 0.0;
+    const double bz = brake ? -std::copysign(0.25 * brake_accel, pvz == 0.0 ? 1.0 : pvz) : 0.0;
+    dx = pvx;
+    dz = pvz;
+    dvx = 2.0 * n * pvz + 3.0 * n * n * px + bx;
+    dvz = -2.0 * n * pvx + bz;
+    const double a_ax = std::max(0.05 + dvz, 1.0e-4);
+    dphi = pdot;
+    ddot = -(a_ax / length) * std::sin(pphi) - (dvx / length) * std::cos(pphi) - 0.08 * pdot;
+  };
+
+  const double dt = req.dt_s;
+  for (double t = 0.0; t <= req.duration_s + 1e-12; t += dt) {
+    double k1[6], k2[6], k3[6], k4[6];
+    deriv(t, x, z, vx, vz, phi, phi_dot, k1[0], k1[1], k1[2], k1[3], k1[4], k1[5]);
+    deriv(t + 0.5 * dt, x + 0.5 * dt * k1[0], z + 0.5 * dt * k1[1], vx + 0.5 * dt * k1[2],
+          vz + 0.5 * dt * k1[3], phi + 0.5 * dt * k1[4], phi_dot + 0.5 * dt * k1[5], k2[0], k2[1],
+          k2[2], k2[3], k2[4], k2[5]);
+    deriv(t + 0.5 * dt, x + 0.5 * dt * k2[0], z + 0.5 * dt * k2[1], vx + 0.5 * dt * k2[2],
+          vz + 0.5 * dt * k2[3], phi + 0.5 * dt * k2[4], phi_dot + 0.5 * dt * k2[5], k3[0], k3[1],
+          k3[2], k3[3], k3[4], k3[5]);
+    deriv(t + dt, x + dt * k3[0], z + dt * k3[1], vx + dt * k3[2], vz + dt * k3[3], phi + dt * k3[4],
+          phi_dot + dt * k3[5], k4[0], k4[1], k4[2], k4[3], k4[4], k4[5]);
+    x += (dt / 6.0) * (k1[0] + 2.0 * k2[0] + 2.0 * k3[0] + k4[0]);
+    z += (dt / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1]);
+    vx += (dt / 6.0) * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2]);
+    vz += (dt / 6.0) * (k1[3] + 2.0 * k2[3] + 2.0 * k3[3] + k4[3]);
+    phi += (dt / 6.0) * (k1[4] + 2.0 * k2[4] + 2.0 * k3[4] + k4[4]);
+    phi_dot += (dt / 6.0) * (k1[5] + 2.0 * k2[5] + 2.0 * k3[5] + k4[5]);
+    peak_slosh = std::max(peak_slosh, std::abs(phi));
+    push(out, t, std::hypot(x, z), std::hypot(vx, vz), phi);
   }
   out.metric_a = std::hypot(x, z);
   out.metric_b = std::hypot(vx, vz);
-  out.metric_c = slosh;
-  out.flag = out.metric_a < 60.0 && out.metric_b < 0.20;
+  out.metric_c = peak_slosh;
+  out.flag = out.metric_a < 60.0 && out.metric_b < 0.20 && peak_slosh < 0.32;
   out.notes =
-      "Clohessy-Wiltshire relative motion on a representative 400 km orbit. "
-      "Slosh here is a driven scalar proxy; the docked pendulum model is used after contact.";
+      "RK4 Clohessy-Wiltshire approach with a Dodge pendulum driven by lateral acceleration. "
+      "Orbit altitude and the settling bias are representative assumptions.";
   return out;
 }
 

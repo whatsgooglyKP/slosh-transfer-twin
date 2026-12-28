@@ -21,6 +21,6 @@ emcc -std=c++17 -O2 \
   -s EXPORTED_FUNCTIONS='["_slosh_run_json","_malloc","_free"]' \
   -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","UTF8ToString","stringToUTF8","lengthBytesUTF8"]' \
   -s ALLOW_MEMORY_GROWTH=1 \
-  -s ENVIRONMENT=web \
+  -s ENVIRONMENT=web,node \
   -o "$OUT/slosh.js"
 echo "Wrote $OUT/slosh.js"
