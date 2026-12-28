@@ -23,7 +23,7 @@ struct SimRequest {
   double duration_s = 20.0;
   double dt_s = 0.005;
   double output_dt_s = 0.05;
-  double control_dt_s = 0.05;
+  double control_dt_s = 0.02;
   ControllerKind controller = ControllerKind::kManual;
   PdGains pd{};
   MpcConfig mpc{};
@@ -41,6 +41,10 @@ struct SimRequest {
   double disturbance_start_s = -1.0;
   double disturbance_duration_s = 0.0;
   unsigned seed = 1;
+  // If >= 0, release the dock at this time and apply a separation force pair.
+  double undock_time_s = -1.0;
+  double separation_force_n = 0.0;
+  double separation_duration_s = 0.4;
 };
 
 struct SimResult {
@@ -57,6 +61,8 @@ struct SimResult {
   bool any_invalid_regime = false;
   bool load_limit_exceeded = false;
   int mpc_fallback_count = 0;
+  double final_clearance_m = 0.0;
+  double final_separation_rate_mps = 0.0;
   std::string notes;
 };
 

@@ -1,8 +1,8 @@
 #include "slosh/json_io.hpp"
 
-#include <cctype>
 #include <sstream>
 
+#include "slosh/json.hpp"
 #include "slosh/status.hpp"
 
 namespace slosh {
@@ -19,46 +19,6 @@ std::string escape_json(const std::string& text) {
   }
   out.push_back('"');
   return out;
-}
-
-double find_number(const std::string& json, const std::string& key, double fallback) {
-  const std::string needle = "\"" + key + "\"";
-  const auto pos = json.find(needle);
-  if (pos == std::string::npos) {
-    return fallback;
-  }
-  const auto colon = json.find(':', pos + needle.size());
-  if (colon == std::string::npos) {
-    return fallback;
-  }
-  size_t i = colon + 1;
-  while (i < json.size() && std::isspace(static_cast<unsigned char>(json[i]))) {
-    ++i;
-  }
-  size_t j = i;
-  while (j < json.size() && (std::isdigit(static_cast<unsigned char>(json[j])) || json[j] == '-' ||
-                             json[j] == '+' || json[j] == '.' || json[j] == 'e' || json[j] == 'E')) {
-    ++j;
-  }
-  if (j == i) {
-    return fallback;
-  }
-  return std::stod(json.substr(i, j - i));
-}
-
-std::string find_string(const std::string& json, const std::string& key, const std::string& fallback) {
-  const std::string needle = "\"" + key + "\"";
-  const auto pos = json.find(needle);
-  if (pos == std::string::npos) {
-    return fallback;
-  }
-  const auto colon = json.find(':', pos + needle.size());
-  const auto q1 = json.find('"', colon + 1);
-  const auto q2 = json.find('"', q1 + 1);
-  if (q1 == std::string::npos || q2 == std::string::npos) {
-    return fallback;
-  }
-  return json.substr(q1 + 1, q2 - q1 - 1);
 }
 
 }  // namespace
@@ -80,6 +40,8 @@ std::string simulation_result_json(const SimResult& result) {
   os << "\"any_invalid_regime\":" << (result.any_invalid_regime ? "true" : "false") << ",";
   os << "\"load_limit_exceeded\":" << (result.load_limit_exceeded ? "true" : "false") << ",";
   os << "\"mpc_fallback_count\":" << result.mpc_fallback_count << ",";
+  os << "\"final_clearance_m\":" << result.final_clearance_m << ",";
+  os << "\"final_separation_rate_mps\":" << result.final_separation_rate_mps << ",";
   os << "\"notes\":" << escape_json(result.notes) << ",";
   os << "\"samples\":[";
   for (size_t i = 0; i < result.samples.size(); ++i) {
@@ -115,44 +77,49 @@ std::string simulation_result_json(const SimResult& result) {
 }
 
 SimRequest request_from_flat_json(const std::string& json) {
+  const JsonValue root = JsonValue::parse(json);
+  require(root.kind() == JsonValue::Kind::kObject, "simulation request must be a JSON object");
   SimRequest req;
-  const std::string plant = find_string(json, "plant", "orbital");
+  const std::string plant = root.string_or("plant", "orbital");
   req.stack = plant == "eucass" ? eucass_ground_tank() : representative_orbital_stack();
   req.stack.vehicle1.tank.fill_fraction =
-      find_number(json, "fill1", req.stack.vehicle1.tank.fill_fraction);
+      root.number_or("fill1", req.stack.vehicle1.tank.fill_fraction);
   req.stack.vehicle2.tank.fill_fraction =
-      find_number(json, "fill2", req.stack.vehicle2.tank.fill_fraction);
-  req.stack.damping_override = find_number(json, "damping", req.stack.damping_override);
-  if (json.find("\"gravity_mps2\"") != std::string::npos) {
-    req.stack.environment.gravity_mps2 = find_number(json, "gravity_mps2", req.stack.environment.gravity_mps2);
+      root.number_or("fill2", req.stack.vehicle2.tank.fill_fraction);
+  req.stack.damping_override = root.number_or("damping", req.stack.damping_override);
+  if (root.has("gravity_mps2")) {
+    req.stack.environment.gravity_mps2 = root.at("gravity_mps2").as_number();
   }
-  req.duration_s = find_number(json, "duration_s", 12.0);
-  req.dt_s = find_number(json, "dt_s", 0.005);
-  req.output_dt_s = find_number(json, "output_dt_s", 0.05);
-  req.control_dt_s = find_number(json, "control_dt_s", 0.05);
-  req.controller = controller_kind_from_string(find_string(json, "controller", "manual"));
-  req.manual.axial_force_1_n = find_number(json, "axial_force_n", 0.0);
+  req.duration_s = root.number_or("duration_s", 12.0);
+  req.dt_s = root.number_or("dt_s", 0.005);
+  req.output_dt_s = root.number_or("output_dt_s", 0.05);
+  req.control_dt_s = root.number_or("control_dt_s", 0.02);
+  req.controller = controller_kind_from_string(root.string_or("controller", "manual"));
+  req.manual.axial_force_1_n = root.number_or("axial_force_n", 0.0);
   req.manual.axial_force_2_n = req.manual.axial_force_1_n;
-  req.manual.lateral_force_1_n = find_number(json, "lateral_force_n", 0.0);
-  req.manual.torque_1_nm = find_number(json, "torque_nm", 0.0);
+  req.manual.lateral_force_1_n = root.number_or("lateral_force_n", 0.0);
+  req.manual.torque_1_nm = root.number_or("torque_nm", 0.0);
   req.manual.torque_2_nm = req.manual.torque_1_nm;
-  req.manual.transfer_rate_kg_s = find_number(json, "transfer_rate_kg_s", 0.0);
-  req.pulse_force_n = find_number(json, "pulse_force_n", 0.0);
-  req.pulse_start_s = find_number(json, "pulse_start_s", -1.0);
-  req.pulse_duration_s = find_number(json, "pulse_duration_s", 0.0);
-  req.pulse2_force_n = find_number(json, "pulse2_force_n", 0.0);
-  req.pulse2_start_s = find_number(json, "pulse2_start_s", -1.0);
-  req.pulse2_duration_s = find_number(json, "pulse2_duration_s", 0.0);
-  req.disturbance_torque_nm = find_number(json, "disturbance_torque_nm", 0.0);
-  req.disturbance_start_s = find_number(json, "disturbance_start_s", -1.0);
-  req.disturbance_duration_s = find_number(json, "disturbance_duration_s", 0.0);
-  req.seed = static_cast<unsigned>(find_number(json, "seed", 1.0));
+  req.manual.transfer_rate_kg_s = root.number_or("transfer_rate_kg_s", 0.0);
+  req.pulse_force_n = root.number_or("pulse_force_n", 0.0);
+  req.pulse_start_s = root.number_or("pulse_start_s", -1.0);
+  req.pulse_duration_s = root.number_or("pulse_duration_s", 0.0);
+  req.pulse2_force_n = root.number_or("pulse2_force_n", 0.0);
+  req.pulse2_start_s = root.number_or("pulse2_start_s", -1.0);
+  req.pulse2_duration_s = root.number_or("pulse2_duration_s", 0.0);
+  req.disturbance_torque_nm = root.number_or("disturbance_torque_nm", 0.0);
+  req.disturbance_start_s = root.number_or("disturbance_start_s", -1.0);
+  req.disturbance_duration_s = root.number_or("disturbance_duration_s", 0.0);
+  req.seed = static_cast<unsigned>(root.number_or("seed", 1.0));
+  req.undock_time_s = root.number_or("undock_time_s", -1.0);
+  req.separation_force_n = root.number_or("separation_force_n", 0.0);
+  req.separation_duration_s = root.number_or("separation_duration_s", 0.4);
   req.initial_state = default_initial_state(req.stack);
-  req.initial_state[2] = find_number(json, "theta0", 0.0);
+  req.initial_state[2] = root.number_or("theta0", 0.0);
   req.initial_state[6] = req.initial_state[2];
-  req.initial_state[3] = find_number(json, "phi1_0", 0.0);
-  req.initial_state[7] = find_number(json, "phi2_0", 0.0);
-  req.initial_state[10] = find_number(json, "omega0", 0.0);
+  req.initial_state[3] = root.number_or("phi1_0", 0.0);
+  req.initial_state[7] = root.number_or("phi2_0", 0.0);
+  req.initial_state[10] = root.number_or("omega0", 0.0);
   req.initial_state[14] = req.initial_state[10];
   return req;
 }

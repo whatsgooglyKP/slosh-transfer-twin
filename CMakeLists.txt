@@ -30,6 +30,7 @@ add_library(slosh_core
   core/src/integrator.cpp
   core/src/control.cpp
   core/src/simulation.cpp
+  core/src/json.cpp
   core/src/json_io.cpp
   core/src/process.cpp
 )

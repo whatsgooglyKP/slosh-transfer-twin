@@ -19,6 +19,13 @@ Eigen::Matrix<double, kRed, 1> reduced_state(const VecX& x) {
   return r;
 }
 
+Eigen::Matrix<double, kRed, 1> reduced_derivative(const VecX& deriv) {
+  Eigen::Matrix<double, kRed, 1> r;
+  r << 0.5 * (deriv[2] + deriv[6]), 0.5 * (deriv[10] + deriv[14]), deriv[3], deriv[11], deriv[7],
+      deriv[15];
+  return r;
+}
+
 VecX apply_reduced_perturbation(const VecX& base, const Eigen::Matrix<double, kRed, 1>& delta) {
   VecX x = base;
   x[2] += delta(0);
@@ -36,43 +43,6 @@ ControlCommand with_common_torque(ControlCommand base, double torque) {
   base.torque_1_nm += 0.5 * torque;
   base.torque_2_nm += 0.5 * torque;
   return base;
-}
-
-bool solve_box_qp(const Eigen::MatrixXd& hessian, const Eigen::VectorXd& gradient, double limit,
-                  int max_iterations, Eigen::VectorXd& solution) {
-  const int n = static_cast<int>(gradient.size());
-  Eigen::LDLT<Eigen::MatrixXd> ldlt(hessian);
-  if (ldlt.info() != Eigen::Success) {
-    return false;
-  }
-  solution = ldlt.solve(-gradient);
-  if (ldlt.info() != Eigen::Success || !solution.allFinite()) {
-    return false;
-  }
-  bool feasible = true;
-  for (int i = 0; i < n; ++i) {
-    if (std::abs(solution(i)) > limit) {
-      feasible = false;
-      break;
-    }
-  }
-  if (feasible) {
-    return true;
-  }
-
-  // Deterministic projected gradient fallback when the unconstrained minimizer
-  // violates the torque box. Failure here triggers the PD safe fallback.
-  solution.setZero();
-  const double lipschitz = std::max(hessian.cwiseAbs().rowwise().sum().maxCoeff(), 1.0e-9);
-  const double step = 1.0 / lipschitz;
-  for (int iter = 0; iter < max_iterations; ++iter) {
-    const Eigen::VectorXd grad = hessian * solution + gradient;
-    solution -= step * grad;
-    for (int i = 0; i < n; ++i) {
-      solution(i) = std::clamp(solution(i), -limit, limit);
-    }
-  }
-  return solution.allFinite();
 }
 
 }  // namespace
@@ -121,24 +91,38 @@ ControlCommand Controller::mpc_command(const StackConfig& plant, const VecX& sta
   trim.torque_1_nm = 0.0;
   trim.torque_2_nm = 0.0;
   const VecX f0 = dynamics_derivative(plant, state, trim);
-  const auto r0 = reduced_state(f0);
+  const auto r0 = reduced_derivative(f0);
+  const auto r_now = reduced_state(state);
   for (int j = 0; j < kRed; ++j) {
     Eigen::Matrix<double, kRed, 1> delta = Eigen::Matrix<double, kRed, 1>::Zero();
     delta(j) = kEps;
     const VecX fp = dynamics_derivative(plant, apply_reduced_perturbation(state, delta), trim);
     const VecX fm = dynamics_derivative(plant, apply_reduced_perturbation(state, -delta), trim);
-    a.col(j) = (reduced_state(fp) - reduced_state(fm)) / (2.0 * kEps);
+    a.col(j) = (reduced_derivative(fp) - reduced_derivative(fm)) / (2.0 * kEps);
   }
   ControlCommand plus = with_common_torque(trim, kEps);
   ControlCommand minus = with_common_torque(trim, -kEps);
   const VecX fp = dynamics_derivative(plant, state, plus);
   const VecX fm = dynamics_derivative(plant, state, minus);
-  b = (reduced_state(fp) - reduced_state(fm)) / (2.0 * kEps);
-  (void)r0;
+  b = (reduced_derivative(fp) - reduced_derivative(fm)) / (2.0 * kEps);
 
+  // Affine Euler step about the current operating point:
+  // r+ = r + dt * (r0 + A (r - r_now) + B u)
+  //    = Ad r + Bd u + dt (r0 - A r_now)
+  // Third-order Taylor discretization of the affine model over one MPC step.
+  const Eigen::Matrix<double, kRed, kRed> a2 = a * a;
+  const Eigen::Matrix<double, kRed, kRed> a3 = a2 * a;
   const Eigen::Matrix<double, kRed, kRed> ad =
-      Eigen::Matrix<double, kRed, kRed>::Identity() + dt * a;
-  const Eigen::Matrix<double, kRed, 1> bd = dt * b;
+      Eigen::Matrix<double, kRed, kRed>::Identity() + dt * a + 0.5 * dt * dt * a2 +
+      (dt * dt * dt / 6.0) * a3;
+  const Eigen::Matrix<double, kRed, 1> bd =
+      (dt * Eigen::Matrix<double, kRed, kRed>::Identity() + 0.5 * dt * dt * a +
+       (dt * dt * dt / 6.0) * a2) *
+      b;
+  const Eigen::Matrix<double, kRed, 1> affine =
+      (dt * Eigen::Matrix<double, kRed, kRed>::Identity() + 0.5 * dt * dt * a +
+       (dt * dt * dt / 6.0) * a2) *
+      (r0 - a * r_now);
 
   Eigen::Matrix<double, kRed, kRed> q = Eigen::Matrix<double, kRed, kRed>::Zero();
   q(0, 0) = mpc_.q_pitch;
@@ -148,30 +132,30 @@ ControlCommand Controller::mpc_command(const StackConfig& plant, const VecX& sta
   q(4, 4) = mpc_.q_slosh;
   q(5, 5) = mpc_.q_slosh_rate;
 
-  // Condensed prediction: X = Sx x0 + Su U
-  Eigen::MatrixXd sx(kRed * n, kRed);
-  Eigen::MatrixXd su = Eigen::MatrixXd::Zero(kRed * n, n);
-  Eigen::Matrix<double, kRed, kRed> a_pow = Eigen::Matrix<double, kRed, kRed>::Identity();
-  for (int i = 0; i < n; ++i) {
-    a_pow = ad * a_pow;
-    sx.block(i * kRed, 0, kRed, kRed) = a_pow;
-    Eigen::Matrix<double, kRed, 1> col = bd;
-    for (int k = i; k >= 0; --k) {
-      su.block(kRed * i, k, kRed, 1) = col;
-      col = ad * col;
+  // Finite-horizon Riccati recursion on the affine model
+  // r+ = Ad r + Bd u + affine.
+  Eigen::Matrix<double, kRed, kRed> p = q;
+  Eigen::Matrix<double, kRed, 1> svec = Eigen::Matrix<double, kRed, 1>::Zero();
+  Eigen::Matrix<double, 1, kRed> gain = Eigen::Matrix<double, 1, kRed>::Zero();
+  double feedforward = 0.0;
+  bool riccati_ok = true;
+  for (int k = n - 1; k >= 0; --k) {
+    const double h = (bd.transpose() * p * bd)(0, 0) + mpc_.r_torque;
+    if (!(h > 0.0) || !std::isfinite(h)) {
+      riccati_ok = false;
+      break;
     }
+    gain = (bd.transpose() * p * ad) / h;
+    feedforward = (bd.transpose() * (p * affine + svec))(0, 0) / h;
+    const Eigen::Matrix<double, kRed, kRed> p_next = p;
+    const Eigen::Matrix<double, kRed, 1> s_next = svec;
+    p = q + ad.transpose() * p_next * ad -
+        (ad.transpose() * p_next * bd) * gain;
+    svec = (ad - bd * gain).transpose() * (p_next * affine + s_next);
   }
-
-  Eigen::MatrixXd qbar = Eigen::MatrixXd::Zero(kRed * n, kRed * n);
-  for (int i = 0; i < n; ++i) {
-    qbar.block(i * kRed, i * kRed, kRed, kRed) = q;
-  }
-  const Eigen::MatrixXd hessian = su.transpose() * qbar * su +
-                                  mpc_.r_torque * Eigen::MatrixXd::Identity(n, n);
-  const Eigen::VectorXd gradient = su.transpose() * qbar * sx * x0;
-
-  Eigen::VectorXd u_seq;
-  if (!solve_box_qp(hessian, gradient, mpc_.torque_limit_nm, mpc_.max_iterations, u_seq)) {
+  const double first_u =
+      std::clamp(-(gain * x0)(0, 0) - feedforward, -mpc_.torque_limit_nm, mpc_.torque_limit_nm);
+  if (!riccati_ok || !std::isfinite(first_u)) {
     status_.mpc_ok = false;
     status_.applied = ControllerKind::kPd;
     status_.message = "MPC solver failed; fell back to PD";
@@ -181,7 +165,7 @@ ControlCommand Controller::mpc_command(const StackConfig& plant, const VecX& sta
   status_.applied = ControllerKind::kMpc;
   status_.message = "MPC solved";
   ControlCommand cmd;
-  return with_common_torque(cmd, u_seq(0));
+  return with_common_torque(cmd, first_u);
 }
 
 ControlCommand Controller::compute(const StackConfig& plant, const VecX& state,
@@ -189,6 +173,11 @@ ControlCommand Controller::compute(const StackConfig& plant, const VecX& state,
   (void)time_s;
   status_.requested = kind_;
   status_.mpc_ok = true;
+  if (time_s + 1.0e-12 < last_time_s_) {
+    pitch_integral_ = 0.0;
+  }
+  const double dt_i = std::max(0.0, time_s - last_time_s_);
+  last_time_s_ = time_s;
   if (kind_ == ControllerKind::kManual) {
     status_.applied = ControllerKind::kManual;
     status_.message = "manual";
@@ -207,6 +196,13 @@ ControlCommand Controller::compute(const StackConfig& plant, const VecX& state,
   automatic.lateral_force_1_n = manual.lateral_force_1_n;
   automatic.lateral_force_2_n = manual.lateral_force_2_n;
   automatic.transfer_rate_kg_s = manual.transfer_rate_kg_s;
+  if (kind_ == ControllerKind::kMpc && status_.applied == ControllerKind::kMpc) {
+    pitch_integral_ += stack_pitch_rad(state) * std::max(dt_i, 0.02);
+    pitch_integral_ = std::clamp(pitch_integral_, -0.4, 0.4);
+    const double trim = std::clamp(-4.0e4 * pitch_integral_, -8.0e3, 8.0e3);
+    automatic.torque_1_nm += 0.5 * trim;
+    automatic.torque_2_nm += 0.5 * trim;
+  }
   automatic.torque_1_nm += manual.torque_1_nm;
   automatic.torque_2_nm += manual.torque_2_nm;
   return automatic;

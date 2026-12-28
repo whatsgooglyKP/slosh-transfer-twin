@@ -71,6 +71,7 @@ struct StackConfig {
   DockConfig dock;
   Environment environment;
   double damping_override = -1.0;
+  bool dock_attached = true;
   // Representative stack is an assumption, not a flight vehicle.
   std::string parameter_class = "representative_assumption";
 };
@@ -91,6 +92,7 @@ struct RuntimeModel {
   VehicleRuntime v2;
   DockConfig dock;
   Environment environment;
+  bool dock_attached = true;
 };
 
 struct InterfaceLoads {
@@ -118,13 +120,17 @@ using VecQ = std::array<double, kNq>;
 using VecX = std::array<double, kNx>;
 
 void validate_stack_config(const StackConfig& config);
-RuntimeModel build_runtime(const StackConfig& config, const VecX& state);
+RuntimeModel build_runtime(const StackConfig& config, const VecX& state, const ControlCommand& command);
 void pack_state(const VecQ& q, const VecQ& qd, VecX& x);
 void unpack_state(const VecX& x, VecQ& q, VecQ& qd);
 
 // Apply quasi-steady fill update. Mass-flow momentum terms are neglected and
 // documented as a limitation.
 void apply_transfer(StackConfig& config, double transfer_rate_kg_s, double dt);
+// Keep pendulum angle and rescale rate so m L^2 phi_dot is unchanged when
+// fill, length, and slosh mass change.
+void remap_slosh_momentum(const StackConfig& before, const StackConfig& after, VecX& state,
+                          const ControlCommand& command);
 
 VecX dynamics_derivative(const StackConfig& config, const VecX& state, const ControlCommand& u);
 Diagnostics diagnose(const StackConfig& config, const VecX& state, const ControlCommand& u);

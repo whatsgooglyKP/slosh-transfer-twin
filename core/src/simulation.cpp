@@ -90,7 +90,16 @@ SimResult run_simulation(const SimRequest& request) {
 
   const int max_steps = static_cast<int>(std::ceil(request.duration_s / request.dt_s)) + 2;
   for (int step = 0; step < max_steps && t < request.duration_s - 0.5 * request.dt_s; ++step) {
+    if (request.undock_time_s >= 0.0 && t + 1.0e-12 >= request.undock_time_s) {
+      stack.dock_attached = false;
+    }
     ControlCommand manual = command_at(request, request.manual, t);
+    if (!stack.dock_attached && request.separation_force_n != 0.0 &&
+        t < request.undock_time_s + request.separation_duration_s) {
+      // Push the vehicles apart along their axes after the dock is released.
+      manual.axial_force_1_n -= request.separation_force_n;
+      manual.axial_force_2_n += request.separation_force_n;
+    }
     if (t + 1.0e-12 >= next_control) {
       held_u = controller.compute(stack, state, manual, t);
       if (controller.status().requested == ControllerKind::kMpc && !controller.status().mpc_ok) {
@@ -108,7 +117,11 @@ SimResult run_simulation(const SimRequest& request) {
     ControlCommand u = held_u;
     last_u = u;
     state = rk4_step(stack, state, u, request.dt_s);
-    apply_transfer(stack, u.transfer_rate_kg_s, request.dt_s);
+    if (u.transfer_rate_kg_s != 0.0) {
+      const StackConfig before = stack;
+      apply_transfer(stack, u.transfer_rate_kg_s, request.dt_s);
+      remap_slosh_momentum(before, stack, state, u);
+    }
     t += request.dt_s;
     effort += (std::abs(u.torque_1_nm) + std::abs(u.torque_2_nm)) * request.dt_s;
 
@@ -151,6 +164,11 @@ SimResult run_simulation(const SimRequest& request) {
   const double m1 = fluid.density_kg_m3 * area * stack.vehicle1.tank.fill_fraction *
                     stack.vehicle1.tank.barrel_length_m;
   result.transferred_kg = m0 - m1;
+  {
+    const Diagnostics end = diagnose(stack, state, last_u);
+    result.final_clearance_m = std::hypot(end.loads.lateral_stretch_m, end.loads.axial_stretch_m);
+    result.final_separation_rate_mps = state[13] - state[5];
+  }
   result.notes =
       "Quasi-steady fill update; mass-flow momentum terms neglected. "
       "Pendulum model flagged invalid when Bond number < 10. "

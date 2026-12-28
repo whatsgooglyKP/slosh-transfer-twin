@@ -90,26 +90,22 @@ double mikishev_damping_ratio(double kinematic_viscosity_m2_s,
   // Deep-tank Mikishev limit, Eq. (4): gamma = 0.79 / sqrt(Re_reynolds)
   // which is identical to gamma = 0.79 * Re_inv^(1/2)
   // = 0.79 * (nu^2 / (g R^3))^(1/4).
-  const double re_inv =
+  // Yang & West, AIAA 2012-4294, Eqs. (2)-(4), also NTRS 20120015779:
+  //   Re = nu / sqrt(g R^3)
+  //   gamma = 0.79 * sqrt(Re) * [1 + (0.318 / sinh(1.84 h/R))
+  //            * (1 + (1 - h/R) / cosh(1.84 h/R))]
+  // For h/R > 1 the paper approximates the bracket by 1, giving Eq. (4).
+  const double re =
       kinematic_viscosity_m2_s / std::sqrt(axial_accel_mps2 * radius_m * radius_m * radius_m);
-  const double gamma_deep = 0.79 * std::sqrt(re_inv);
-
+  const double gamma_deep = 0.79 * std::sqrt(re);
   const double hr = fill_height_m / radius_m;
   if (hr > 1.0) {
     return gamma_deep;
   }
-
-  // Finite-depth Mikishev factor, Yang & West Eq. (3):
-  //   gamma = (0.79/Re_reynolds_like) * [1 + 0.318*(h/R)*sinh(1.84 h/R)/(cosh(1.84 h/R)-1)
-  //            + 1 / ((h/R) * sinh(1.84 h/R))]
-  // The NASA note writes the prefactor as 0.79/Re with Re the inverse-Reynolds
-  // parameter in one place and the Reynolds number in another. We keep the
-  // deep-tank magnitude from the (nu^2/(g R^3))^(1/4) form, which matches the
-  // published 0.79/sqrt(Re) identity, and apply only the bracketed fill factor.
   const double s = std::sinh(1.84 * hr);
   const double c = std::cosh(1.84 * hr);
-  require(s > 0.0 && c > 1.0, "invalid fill factor");
-  const double factor = 1.0 + 0.318 * hr * s / (c - 1.0) + 1.0 / (hr * s);
+  require(s > 0.0 && c > 0.0, "invalid fill factor");
+  const double factor = 1.0 + (0.318 / s) * (1.0 + (1.0 - hr) / c);
   return gamma_deep * factor;
 }
 

@@ -1,6 +1,8 @@
 #include "slosh/dynamics.hpp"
 #include "slosh/integrator.hpp"
+#include "slosh/simulation.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include <gtest/gtest.h>
@@ -44,6 +46,25 @@ TEST(Dynamics, UndampedGroundPendulumOscillatesNearAnalyticalFrequency) {
   const double period = second_zero - first_zero;
   const double freq = 1.0 / period;
   EXPECT_NEAR(freq, 1.98, 0.15);
+}
+
+TEST(Dynamics, UndampedEnergyDriftStaysSmall) {
+  auto stack = slosh::representative_orbital_stack();
+  stack.damping_override = 0.0;
+  stack.dock.axial_damping_n_s_m = 0.0;
+  stack.dock.lateral_damping_n_s_m = 0.0;
+  stack.dock.torsion_damping_nm_s_rad = 0.0;
+  slosh::VecX x = slosh::default_initial_state(stack);
+  x[3] = 0.04;
+  x[2] = 0.01;
+  x[6] = 0.01;
+  slosh::ControlCommand u;
+  const double e0 = slosh::diagnose(stack, x, u).mechanical_energy_j;
+  for (int i = 0; i < 400; ++i) {
+    x = slosh::rk4_step(stack, x, u, 0.002);
+  }
+  const double e1 = slosh::diagnose(stack, x, u).mechanical_energy_j;
+  EXPECT_NEAR(e1, e0, 0.02 * std::max(1.0, std::abs(e0)));
 }
 
 TEST(Dynamics, EnergyDoesNotBlowUpOnShortFreeCoast) {

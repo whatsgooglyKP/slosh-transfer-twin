@@ -174,12 +174,19 @@ double potential_energy(const RuntimeModel& runtime, const VecQ& q) {
 
   const PointKin p1 = body_point(q, 0, 0.0, runtime.v1.dock_port_from_cm_m);
   const PointKin p2 = body_point(q, 4, 0.0, runtime.v2.dock_port_from_cm_m);
-  const double dx = p2.x - p1.x;
-  const double dz = p2.z - p1.z;
-  const double dth = q[6] - q[2];
-  energy += 0.5 * runtime.dock.lateral_stiffness_n_m * dx * dx;
-  energy += 0.5 * runtime.dock.axial_stiffness_n_m * dz * dz;
-  energy += 0.5 * runtime.dock.torsion_stiffness_nm_rad * dth * dth;
+  if (runtime.dock_attached) {
+    const double dx = p2.x - p1.x;
+    const double dz = p2.z - p1.z;
+    const double th = 0.5 * (q[2] + q[6]);
+    const double c = std::cos(th);
+    const double s = std::sin(th);
+    const double lateral = dx * c + dz * s;
+    const double axial = -dx * s + dz * c;
+    const double dth = q[6] - q[2];
+    energy += 0.5 * runtime.dock.lateral_stiffness_n_m * lateral * lateral;
+    energy += 0.5 * runtime.dock.axial_stiffness_n_m * axial * axial;
+    energy += 0.5 * runtime.dock.torsion_stiffness_nm_rad * dth * dth;
+  }
   return energy;
 }
 
@@ -249,22 +256,37 @@ Eigen::Matrix<double, kNq, 1> generalized_forces(const RuntimeModel& runtime, co
     v2(0) += p2.jac(0, i) * qd[i];
     v2(1) += p2.jac(1, i) * qd[i];
   }
-  const double dx = p2.x - p1.x;
-  const double dz = p2.z - p1.z;
-  const double dvx = v2(0) - v1(0);
-  const double dvz = v2(1) - v1(1);
-  // Force on vehicle 2 from the dock; equal and opposite on vehicle 1.
-  const double fx = -runtime.dock.lateral_stiffness_n_m * dx - runtime.dock.lateral_damping_n_s_m * dvx;
-  const double fz = -runtime.dock.axial_stiffness_n_m * dz - runtime.dock.axial_damping_n_s_m * dvz;
-  add_force_at_point(p2, fx, fz, force);
-  add_force_at_point(p1, -fx, -fz, force);
+  if (runtime.dock_attached) {
+    const double dx = p2.x - p1.x;
+    const double dz = p2.z - p1.z;
+    const double dvx = v2(0) - v1(0);
+    const double dvz = v2(1) - v1(1);
+    // Dock frame: axial along the mean vehicle axis, lateral normal to it.
+    const double th = 0.5 * (q[2] + q[6]);
+    const double c = std::cos(th);
+    const double s = std::sin(th);
+    const double dock_lateral = dx * c + dz * s;
+    const double dock_axial = -dx * s + dz * c;
+    const double lateral_rate = dvx * c + dvz * s;
+    const double axial_rate = -dvx * s + dvz * c;
+    const double f_lat =
+        -runtime.dock.lateral_stiffness_n_m * dock_lateral - runtime.dock.lateral_damping_n_s_m * lateral_rate;
+    const double f_ax =
+        -runtime.dock.axial_stiffness_n_m * dock_axial - runtime.dock.axial_damping_n_s_m * axial_rate;
+    const double fx = f_lat * c - f_ax * s;
+    const double fz = f_lat * s + f_ax * c;
+    add_force_at_point(p2, fx, fz, force);
+    add_force_at_point(p1, -fx, -fz, force);
+  }
 
-  const double dth = q[6] - q[2];
-  const double dthdot = qd[6] - qd[2];
-  const double torsion =
-      -runtime.dock.torsion_stiffness_nm_rad * dth - runtime.dock.torsion_damping_nm_s_rad * dthdot;
-  force(6) += torsion;
-  force(2) -= torsion;
+  if (runtime.dock_attached) {
+    const double dth = q[6] - q[2];
+    const double dthdot = qd[6] - qd[2];
+    const double torsion =
+        -runtime.dock.torsion_stiffness_nm_rad * dth - runtime.dock.torsion_damping_nm_s_rad * dthdot;
+    force(6) += torsion;
+    force(2) -= torsion;
+  }
   return force;
 }
 
@@ -280,12 +302,25 @@ InterfaceLoads compute_loads(const RuntimeModel& runtime, const VecQ& q, const V
     vel2(1) += p2.jac(1, i) * qd[i];
   }
   InterfaceLoads loads;
-  loads.lateral_stretch_m = p2.x - p1.x;
-  loads.axial_stretch_m = p2.z - p1.z;
+  const double dx = p2.x - p1.x;
+  const double dz = p2.z - p1.z;
+  const double th = 0.5 * (q[2] + q[6]);
+  const double c = std::cos(th);
+  const double s = std::sin(th);
+  loads.lateral_stretch_m = dx * c + dz * s;
+  loads.axial_stretch_m = -dx * s + dz * c;
+  if (!runtime.dock_attached) {
+    loads.lateral_n = 0.0;
+    loads.axial_n = 0.0;
+    loads.torsion_nm = 0.0;
+    return loads;
+  }
+  const double lateral_rate = (vel2(0) - vel1(0)) * c + (vel2(1) - vel1(1)) * s;
+  const double axial_rate = -(vel2(0) - vel1(0)) * s + (vel2(1) - vel1(1)) * c;
   loads.lateral_n = -runtime.dock.lateral_stiffness_n_m * loads.lateral_stretch_m -
-                    runtime.dock.lateral_damping_n_s_m * (vel2(0) - vel1(0));
+                    runtime.dock.lateral_damping_n_s_m * lateral_rate;
   loads.axial_n = -runtime.dock.axial_stiffness_n_m * loads.axial_stretch_m -
-                  runtime.dock.axial_damping_n_s_m * (vel2(1) - vel1(1));
+                  runtime.dock.axial_damping_n_s_m * axial_rate;
   loads.torsion_nm = -runtime.dock.torsion_stiffness_nm_rad * (q[6] - q[2]) -
                      runtime.dock.torsion_damping_nm_s_rad * (qd[6] - qd[2]);
   return loads;
@@ -318,16 +353,16 @@ void validate_stack_config(const StackConfig& config) {
   }
 }
 
-RuntimeModel build_runtime(const StackConfig& config, const VecX& state) {
+RuntimeModel build_runtime(const StackConfig& config, const VecX& state, const ControlCommand& command) {
   (void)state;
   validate_stack_config(config);
-  ControlCommand zero;
-  const double accel = std::max(sensed_axial_accel(config, zero), 1.0e-6);
+  const double accel = std::max(sensed_axial_accel(config, command), 1.0e-6);
   RuntimeModel runtime;
   runtime.v1 = make_vehicle_runtime(config.vehicle1, accel, config.damping_override);
   runtime.v2 = make_vehicle_runtime(config.vehicle2, accel, config.damping_override);
   runtime.dock = config.dock;
   runtime.environment = config.environment;
+  runtime.dock_attached = config.dock_attached;
   return runtime;
 }
 
@@ -370,6 +405,21 @@ void apply_transfer(StackConfig& config, double transfer_rate_kg_s, double dt) {
           "transfer drove vehicle2 fill outside (0.02, 0.98)");
 }
 
+void remap_slosh_momentum(const StackConfig& before, const StackConfig& after, VecX& state,
+                          const ControlCommand& command) {
+  const RuntimeModel old_model = build_runtime(before, state, command);
+  const RuntimeModel new_model = build_runtime(after, state, command);
+  auto remap = [](const VehicleRuntime& old_v, const VehicleRuntime& new_v, double& rate) {
+    const double i_old = old_v.slosh.mode1.mass_kg * old_v.slosh.mode1.length_m * old_v.slosh.mode1.length_m;
+    const double i_new = new_v.slosh.mode1.mass_kg * new_v.slosh.mode1.length_m * new_v.slosh.mode1.length_m;
+    if (i_old > 1.0e-12 && i_new > 1.0e-12) {
+      rate *= i_old / i_new;
+    }
+  };
+  remap(old_model.v1, new_model.v1, state[11]);
+  remap(old_model.v2, new_model.v2, state[15]);
+}
+
 VecX dynamics_derivative(const StackConfig& config, const VecX& state, const ControlCommand& u) {
   validate_stack_config(config);
   for (double value : state) {
@@ -381,6 +431,7 @@ VecX dynamics_derivative(const StackConfig& config, const VecX& state, const Con
   runtime.v2 = make_vehicle_runtime(config.vehicle2, std::max(accel, 1.0e-6), config.damping_override);
   runtime.dock = config.dock;
   runtime.environment = config.environment;
+  runtime.dock_attached = config.dock_attached;
 
   VecQ q{};
   VecQ qd{};
@@ -431,6 +482,7 @@ Diagnostics diagnose(const StackConfig& config, const VecX& state, const Control
   runtime.v2 = make_vehicle_runtime(config.vehicle2, std::max(accel, 1.0e-6), config.damping_override);
   runtime.dock = config.dock;
   runtime.environment = config.environment;
+  runtime.dock_attached = config.dock_attached;
   VecQ q{};
   VecQ qd{};
   unpack_state(state, q, qd);

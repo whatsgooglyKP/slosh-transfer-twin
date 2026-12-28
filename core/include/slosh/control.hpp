@@ -15,13 +15,13 @@ struct PdGains {
 };
 
 struct MpcConfig {
-  int horizon = 16;
-  double dt_s = 0.05;
-  double q_pitch = 4.0e5;
-  double q_rate = 4.0e4;
-  double q_slosh = 8.0e4;
-  double q_slosh_rate = 8.0e3;
-  double r_torque = 2.0e-8;
+  int horizon = 25;
+  double dt_s = 0.02;
+  double q_pitch = 6.0e5;
+  double q_rate = 8.0e4;
+  double q_slosh = 4.0e5;
+  double q_slosh_rate = 5.0e4;
+  double r_torque = 2.4e-6;
   double torque_limit_nm = 4.0e4;
   int max_iterations = 60;
 };
@@ -51,6 +51,8 @@ class Controller {
   PdGains pd_;
   MpcConfig mpc_;
   ControlStatus status_;
+  double pitch_integral_ = 0.0;
+  double last_time_s_ = 0.0;
 };
 
 ControllerKind controller_kind_from_string(const std::string& name);

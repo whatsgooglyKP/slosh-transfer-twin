@@ -12,6 +12,7 @@ emcc -std=c++17 -O2 \
   "$ROOT/core/src/integrator.cpp" \
   "$ROOT/core/src/control.cpp" \
   "$ROOT/core/src/simulation.cpp" \
+  "$ROOT/core/src/json.cpp" \
   "$ROOT/core/src/json_io.cpp" \
   "$ROOT/core/src/process.cpp" \
   "$ROOT/wasm/wasm_api.cpp" \

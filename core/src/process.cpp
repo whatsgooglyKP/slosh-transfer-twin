@@ -5,6 +5,7 @@
 #include <random>
 #include <sstream>
 
+#include "slosh/json.hpp"
 #include "slosh/params.hpp"
 #include "slosh/status.hpp"
 
@@ -27,38 +28,6 @@ constexpr double kIdssCloseMax = 0.10;
 constexpr double kIdssLateralRate = 0.04;
 constexpr double kIdssLateralMiss = 0.10;
 constexpr double kIdssPitchDeg = 4.0;
-
-double find_number(const std::string& json, const std::string& key, double fallback) {
-  const std::string needle = "\"" + key + "\"";
-  const auto pos = json.find(needle);
-  if (pos == std::string::npos) {
-    return fallback;
-  }
-  const auto colon = json.find(':', pos + needle.size());
-  if (colon == std::string::npos) {
-    return fallback;
-  }
-  try {
-    return std::stod(json.substr(colon + 1));
-  } catch (...) {
-    return fallback;
-  }
-}
-
-std::string find_string(const std::string& json, const std::string& key, const std::string& fallback) {
-  const std::string needle = "\"" + key + "\"";
-  const auto pos = json.find(needle);
-  if (pos == std::string::npos) {
-    return fallback;
-  }
-  const auto colon = json.find(':', pos + needle.size());
-  const auto q1 = json.find('"', colon + 1);
-  const auto q2 = json.find('"', q1 + 1);
-  if (q1 == std::string::npos || q2 == std::string::npos) {
-    return fallback;
-  }
-  return json.substr(q1 + 1, q2 - q1 - 1);
-}
 
 void push(ProcessResult& result, double t, double a, double b, double c) {
   result.samples.push_back(ProcessSample{t, a, b, c});
@@ -479,19 +448,22 @@ ProcessResult fault(const ProcessRequest& req) {
 }  // namespace
 
 bool json_is_process(const std::string& json) {
-  return json.find("\"engine\"") != std::string::npos && json.find("process") != std::string::npos;
+  const JsonValue root = JsonValue::parse(json);
+  return root.kind() == JsonValue::Kind::kObject && root.string_or("engine", "") == "process";
 }
 
 ProcessRequest process_request_from_json(const std::string& json) {
+  const JsonValue root = JsonValue::parse(json);
+  require(root.kind() == JsonValue::Kind::kObject, "process request must be a JSON object");
   ProcessRequest req;
-  req.stage = find_string(json, "stage", "");
-  req.duration_s = find_number(json, "duration_s", 10.0);
-  req.dt_s = find_number(json, "dt_s", 0.1);
-  req.knob1 = find_number(json, "knob1", 0.0);
-  req.knob2 = find_number(json, "knob2", 0.0);
-  req.knob3 = find_number(json, "knob3", 0.0);
-  req.knob4 = find_number(json, "knob4", 0.0);
-  req.seed = static_cast<unsigned>(find_number(json, "seed", 1.0));
+  req.stage = root.string_or("stage", "");
+  req.duration_s = root.number_or("duration_s", 10.0);
+  req.dt_s = root.number_or("dt_s", 0.1);
+  req.knob1 = root.number_or("knob1", 0.0);
+  req.knob2 = root.number_or("knob2", 0.0);
+  req.knob3 = root.number_or("knob3", 0.0);
+  req.knob4 = root.number_or("knob4", 0.0);
+  req.seed = static_cast<unsigned>(root.number_or("seed", 1.0));
   require(!req.stage.empty(), "process stage is required");
   require(req.duration_s > 0.0 && req.duration_s <= 800.0, "process duration out of range");
   require(req.dt_s > 0.0 && req.dt_s <= 5.0, "process dt out of range");
