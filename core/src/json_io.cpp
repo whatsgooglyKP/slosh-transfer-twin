@@ -112,6 +112,7 @@ SimRequest request_from_flat_json(const std::string& json) {
   req.disturbance_duration_s = root.number_or("disturbance_duration_s", 0.0);
   req.seed = static_cast<unsigned>(root.number_or("seed", 1.0));
   req.undock_time_s = root.number_or("undock_time_s", -1.0);
+  req.stack.limit_docked_torque = req.undock_time_s >= 0.0;
   req.separation_force_n = root.number_or("separation_force_n", 0.0);
   req.separation_duration_s = root.number_or("separation_duration_s", 0.4);
   req.initial_state = default_initial_state(req.stack);

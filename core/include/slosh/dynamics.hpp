@@ -72,6 +72,8 @@ struct StackConfig {
   Environment environment;
   double damping_override = -1.0;
   bool dock_attached = true;
+  // Separation cases keep dock loads small while the interface is still attached.
+  bool limit_docked_torque = false;
   // Representative stack is an assumption, not a flight vehicle.
   std::string parameter_class = "representative_assumption";
 };

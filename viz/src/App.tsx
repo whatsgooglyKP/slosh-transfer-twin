@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
 import { evaluateSuccess, nextUnlocked, type SuccessRule } from "./game/score";
+import { mountMission } from "./scene/mission";
 import { loadSloshModule, runTwin, type WasmModule } from "./wasm";
 
 type Control = {
@@ -80,6 +80,14 @@ function drawPlot(
   };
   stroke(target, "#7ec8c3");
   stroke(attempt, "#e0b15a");
+  ctx.fillStyle = "#93a4b3";
+  ctx.font = "12px sans-serif";
+  ctx.fillText("time (s)", w - 78, h - 4);
+  ctx.fillText("value", 4, 14);
+  ctx.fillStyle = "#7ec8c3";
+  ctx.fillText("target", 48, 14);
+  ctx.fillStyle = "#e0b15a";
+  ctx.fillText("attempt", 100, 14);
 }
 
 export function App() {
@@ -96,8 +104,13 @@ export function App() {
   const mountRef = useRef<HTMLDivElement>(null);
   const attemptSeq = useRef(1);
   const plotRef = useRef<HTMLCanvasElement>(null);
+  const sampleRef = useRef<Record<string, number> | null>(null);
+  const stageRef = useRef("1");
 
   const active = scenarios.find((scenario) => scenario.id === activeId) ?? null;
+  stageRef.current = active?.stage ?? "1";
+  const playback = (attempt?.result.samples as Record<string, number>[] | undefined) ?? [];
+  sampleRef.current = playback.length ? playback[playback.length - 1] : null;
   const order = useMemo(() => scenarios.map((scenario) => scenario.id), [scenarios]);
   const unlocked = nextUnlocked(completed, order);
 
@@ -134,124 +147,12 @@ export function App() {
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#050b10");
-    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-    camera.position.set(10.5, 1.6, 12.5);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    mount.appendChild(renderer.domElement);
-    const resize = () => {
-      const width = mount.clientWidth;
-      const height = mount.clientHeight;
-      camera.aspect = width / Math.max(height, 1);
-      camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
-    };
-    resize();
-    const hemi = new THREE.HemisphereLight(0xb9d7ff, 0x1a140c, 1.1);
-    scene.add(hemi);
-    const key = new THREE.DirectionalLight(0xffffff, 1.4);
-    key.position.set(4, 8, 3);
-    scene.add(key);
-
-    const steel = (color: number, metal = 0.72) =>
-      new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: 0.32 });
-    const makeShip = (kind: "tanker" | "depot", y: number) => {
-      const group = new THREE.Group();
-      const radius = kind === "tanker" ? 0.62 : 0.78;
-      const height = kind === "tanker" ? 3.6 : 2.8;
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 36), steel(kind === "tanker" ? 0xc5ced6 : 0x9aa7b2));
-      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.05, radius * 1.12, 0.45, 28), steel(0x6d7780, 0.55));
-      skirt.position.y = -height / 2 - 0.1;
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(radius, kind === "tanker" ? 1.15 : 0.7, 32), steel(0xe7eef4, 0.4));
-      nose.position.y = height / 2 + (kind === "tanker" ? 0.5 : 0.28);
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.55, 0.05, 10, 28), steel(0xd7b56a, 0.6));
-      collar.rotation.x = Math.PI / 2;
-      collar.position.y = kind === "tanker" ? height / 2 : -height / 2;
-      const tank = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius * 0.78, radius * 0.78, height * 0.55, 28, 1, true),
-        new THREE.MeshStandardMaterial({ color: 0x8fd4cf, transparent: true, opacity: 0.22, side: THREE.DoubleSide }),
-      );
-      const liquid = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius * 0.74, radius * 0.74, height * 0.28, 28),
-        new THREE.MeshStandardMaterial({ color: 0x3aa0c8, transparent: true, opacity: 0.55 }),
-      );
-      liquid.position.y = -height * 0.08;
-      const surface = new THREE.Mesh(
-        new THREE.CircleGeometry(radius * 0.74, 28),
-        new THREE.MeshStandardMaterial({ color: 0xb9f0ff, transparent: true, opacity: 0.7, side: THREE.DoubleSide }),
-      );
-      surface.rotation.x = Math.PI / 2;
-      surface.position.y = height * 0.06;
-      const bob = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 16), steel(0xe0b15a, 0.3));
-      bob.position.set(0, -0.15, 0);
-      const plume = new THREE.Mesh(
-        new THREE.ConeGeometry(0.12, 0.7, 12),
-        new THREE.MeshBasicMaterial({ color: 0x9ad7ff, transparent: true, opacity: 0.0 }),
-      );
-      plume.position.y = -height / 2 - 0.55;
-      plume.rotation.x = Math.PI;
-      group.add(body, skirt, nose, collar, tank, liquid, surface, bob, plume);
-      group.position.y = y;
-      group.userData = { bob, surface, liquid, plume };
-      return group;
-    };
-    const lower = makeShip("tanker", -1.7);
-    const upper = makeShip("depot", 2.15);
-    const earth = new THREE.Mesh(
-      new THREE.SphereGeometry(8, 32, 24),
-      new THREE.MeshStandardMaterial({ color: 0x1d4f78, roughness: 0.8 }),
+    return mountMission(
+      mount,
+      () => sampleRef.current,
+      () => stageRef.current,
     );
-    earth.position.set(-6, -9, -10);
-    scene.add(earth);
-    scene.add(lower, upper);
-    const dock = new THREE.Mesh(
-      new THREE.TorusGeometry(0.42, 0.05, 10, 28),
-      new THREE.MeshStandardMaterial({ color: 0xe0b15a }),
-    );
-    dock.rotation.x = Math.PI / 2;
-    dock.position.y = 0.4;
-    scene.add(dock);
-    const stars = new THREE.BufferGeometry();
-    const positions = new Float32Array(600);
-    for (let i = 0; i < positions.length; i += 1) positions[i] = (Math.random() - 0.5) * 40;
-    stars.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    scene.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: 0x9fb4c6, size: 0.04 })));
-
-    let frame = 0;
-    let raf = 0;
-    const tick = () => {
-      frame += 0.01;
-      const samples = (attempt?.result.samples as Record<string, number>[] | undefined) ?? [];
-      const sample = samples.length ? samples[Math.floor(frame * 8) % samples.length] : null;
-      if (sample && "theta1" in sample) {
-        lower.rotation.z = sample.theta1;
-        upper.rotation.z = sample.theta2;
-        (lower.userData.bob as THREE.Mesh).position.x = Math.sin(sample.phi1_rad) * 0.42;
-        (upper.userData.bob as THREE.Mesh).position.x = Math.sin(sample.phi2_rad) * 0.42;
-        (lower.userData.surface as THREE.Mesh).rotation.z = sample.phi1_rad;
-        (upper.userData.surface as THREE.Mesh).rotation.z = sample.phi2_rad;
-        ((lower.userData.plume as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.55;
-        ((upper.userData.plume as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.35;
-      } else {
-        lower.rotation.z = 0;
-        upper.rotation.z = 0;
-        ((lower.userData.plume as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0;
-        ((upper.userData.plume as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0;
-      }
-      camera.lookAt(0, 0.4, 0);
-      renderer.render(scene, camera);
-      raf = requestAnimationFrame(tick);
-    };
-    tick();
-    window.addEventListener("resize", resize);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-      renderer.dispose();
-      mount.removeChild(renderer.domElement);
-    };
-  }, [attempt]);
+  }, []);
 
   useEffect(() => {
     if (!plotRef.current || !target || !active) return;
@@ -298,6 +199,16 @@ export function App() {
         <div className="badge">Not flight-qualified. No agency endorsement.</div>
       </header>
       <div className="layout">
+        <label className="stage-picker">
+          Stage
+          <select value={activeId} onChange={(event) => setActiveId(event.target.value)}>
+            {scenarios.map((scenario) => (
+              <option key={scenario.id} value={scenario.id} disabled={!unlocked.includes(scenario.id) && scenario.id !== activeId}>
+                Stage {scenario.stage}: {scenario.title}
+              </option>
+            ))}
+          </select>
+        </label>
         <nav className="rail">
           {scenarios.map((scenario) => (
             <button
@@ -313,8 +224,25 @@ export function App() {
         </nav>
         <div className="main">
           <div className="stage" ref={mountRef}>
+            <div className="telemetry">
+              {(() => {
+                const last = sampleRef.current;
+                return (
+                  <>
+                    <span>Bond {last?.bond1 != null ? last.bond1.toFixed(2) : "—"}</span>
+                    <span>Dock load {last?.lateral_load_n != null ? `${last.lateral_load_n.toFixed(1)} N` : "—"}</span>
+                    <span>Slosh {last?.phi1_rad != null ? `${(last.phi1_rad * 57.3).toFixed(2)} deg` : "—"}</span>
+                    <span>Fill {last?.fill1 != null ? `${(last.fill1 * 100).toFixed(1)} %` : "—"}</span>
+                    <span>Propellant {attempt?.result.transferred_kg != null ? `${Number(attempt.result.transferred_kg).toFixed(0)} kg` : attempt?.result.metric_b != null ? `${Number(attempt.result.metric_b).toFixed(2)}` : "—"}</span>
+                  </>
+                );
+              })()}
+            </div>
+            <button className="primary mobile-run" onClick={runAttempt} disabled={!mod || busy}>
+              Run attempt
+            </button>
             <div className="banner">
-              Representative vehicles. Pendulum overlay follows the latest slosh run when that engine is used.
+              Representative vehicles. Liquid and pendulum follow the latest run. No idle sway before a run.
             </div>
           </div>
           <section className="panel">
@@ -329,6 +257,12 @@ export function App() {
                   </button>
                   <button onClick={() => setValues({ ...active.defaults })}>Reset inputs</button>
                 </div>
+                {attempt && (
+                  <div className={attempt.passed ? "status good" : "status bad"}>
+                    {attempt.passed ? "Tolerances met. Next stage unlocked." : `Not yet. ${active.feedback}`}
+                  </div>
+                )}
+                <canvas className="plot" ref={plotRef} width={640} height={180} />
                 <p>{active.briefing}</p>
                 {active.equations.map((equation) => (
                   <div className="eq" key={equation}>
@@ -394,14 +328,6 @@ export function App() {
                   </button>
                 </div>
                 {error && <div className="status bad">{error}</div>}
-                {attempt && (
-                  <div className={attempt.passed ? "status good" : "status bad"}>
-                    {attempt.passed
-                      ? "Tolerances met. Next stage unlocked."
-                      : `Not yet. ${active.feedback}`}
-                  </div>
-                )}
-                <canvas className="plot" ref={plotRef} width={640} height={180} />
                 <div className="history">
                   Target trace in teal, your attempt in amber.
                   {history

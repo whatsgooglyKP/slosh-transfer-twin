@@ -15,7 +15,7 @@
         {"key": "knob3", "label": "Heat leak (W, assumed)", "min": 50, "max": 800, "step": 10}
       ],
       "defaults": {"engine": "process", "stage": "campaign", "duration_s": 80, "dt_s": 1, "knob1": 6, "knob2": 12, "knob3": 400},
-      "reference": {"engine": "process", "stage": "campaign", "duration_s": 80, "dt_s": 1, "knob1": 12, "knob2": 6, "knob3": 200},
+      "reference": {"engine": "process", "stage": "campaign", "duration_s": 80, "dt_s": 1, "knob1": 12, "knob2": 5, "knob3": 200},
       "success": {"flag": true, "metric_c_min": 11},
       "feedback": "Too few tankers, or arrivals that are too far apart, leave the depot short even before you argue about boil-off."
     },
@@ -31,9 +31,9 @@
         {"key": "knob1", "label": "Heat leak (W, assumed)", "min": 50, "max": 5000, "step": 50},
         {"key": "knob2", "label": "Vent setpoint (kPa)", "min": 80, "max": 400, "step": 5}
       ],
-      "defaults": {"engine": "process", "stage": "boiloff", "duration_s": 20, "dt_s": 1, "knob1": 400, "knob2": 90},
-      "reference": {"engine": "process", "stage": "boiloff", "duration_s": 20, "dt_s": 1, "knob1": 400, "knob2": 250},
-      "success": {"flag": true},
+      "defaults": {"engine": "process", "stage": "boiloff", "duration_s": 800, "dt_s": 2, "knob1": 400, "knob2": 90},
+      "reference": {"engine": "process", "stage": "boiloff", "duration_s": 800, "dt_s": 2, "knob1": 1600, "knob2": 250},
+      "success": {"flag": true, "metric_b_min": 5, "metric_c_max": 12},
       "feedback": "If pressure sits on the vent line, look at the setpoint. If it never moves, the heat leak is tiny. Stay inside 100-350 kPa."
     },
     {
@@ -51,8 +51,8 @@
         {"key": "knob4", "label": "Brake accel (m/s^2)", "min": 0, "max": 0.04, "step": 0.002}
       ],
       "defaults": {"engine": "process", "stage": "rendezvous", "duration_s": 400, "dt_s": 1, "knob1": -0.2, "knob2": 0.1, "knob3": 380, "knob4": 0},
-      "reference": {"engine": "process", "stage": "rendezvous", "duration_s": 400, "dt_s": 1, "knob1": -0.7, "knob2": 0.02, "knob3": 180, "knob4": 0.008},
-      "success": {"flag": true, "metric_a_max": 60, "metric_b_max": 0.2, "metric_c_max": 0.32},
+      "reference": {"engine": "process", "stage": "rendezvous", "duration_s": 400, "dt_s": 1, "knob1": -0.7, "knob2": 0.02, "knob3": 200, "knob4": 0.008},
+      "success": {"flag": true, "metric_a_max": 57.5, "metric_b_max": 0.01, "metric_c_min": 0.2745, "metric_c_max": 0.276},
       "feedback": "If range stays large, you never closed. If range is small but the rate is high, the brake started too late or was too weak."
     },
     {
@@ -88,7 +88,7 @@
       ],
       "defaults": {"engine": "process", "stage": "coupling", "duration_s": 2, "dt_s": 0.5, "knob1": 0.012, "knob2": 18},
       "reference": {"engine": "process", "stage": "coupling", "duration_s": 2, "dt_s": 0.5, "knob1": 0.002, "knob2": 3},
-      "success": {"flag": true},
+      "success": {"flag": true, "metric_b_min": 0.0015, "metric_c_min": 2},
       "feedback": "A warm, crooked seal leaks more in this proxy. Bring both knobs down and watch the leak trace."
     },
     {
@@ -133,12 +133,11 @@
       "equations": ["Gauged fill = true fill + bias + noise."],
       "sources": ["NASA ISCPT gauging methods", "NASA RFMG IM-1 results as context only"],
       "controls": [
-        {"key": "knob1", "label": "Commanded stop fill", "min": 0.40, "max": 0.70, "step": 0.005},
-        {"key": "knob2", "label": "Gauge bias", "min": -0.03, "max": 0.03, "step": 0.005}
+        {"key": "knob1", "label": "Commanded gauge stop", "min": 0.40, "max": 0.70, "step": 0.005}
       ],
-      "defaults": {"engine": "process", "stage": "gauging", "duration_s": 30, "dt_s": 0.2, "knob1": 0.48, "knob2": 0.02, "seed": 1},
-      "reference": {"engine": "process", "stage": "gauging", "duration_s": 30, "dt_s": 0.2, "knob1": 0.55, "knob2": 0.0, "seed": 1},
-      "success": {"flag": true, "metric_b_max": 0.015},
+      "defaults": {"engine": "process", "stage": "gauging", "duration_s": 30, "dt_s": 0.2, "knob1": 0.48, "seed": 1},
+      "reference": {"engine": "process", "stage": "gauging", "duration_s": 30, "dt_s": 0.2, "knob1": 0.558, "seed": 1},
+      "success": {"flag": true, "metric_b_max": 0.004},
       "feedback": "Compare the gauge trace with the true-fill trace after the run. Bias makes a perfect-looking gauge stop at the wrong true fill."
     },
     {
@@ -172,7 +171,7 @@
       ],
       "defaults": {"engine": "process", "stage": "chill_line", "duration_s": 40, "dt_s": 0.2, "knob1": 0.4, "knob2": 1},
       "reference": {"engine": "process", "stage": "chill_line", "duration_s": 40, "dt_s": 0.2, "knob1": 4.0, "knob2": 0},
-      "success": {"flag": true, "metric_a_max": 110},
+      "success": {"flag": true, "metric_a_max": 110, "metric_b_max": 180},
       "feedback": "If the wall is still warm at the end, the flow was too small or spent too much time off. Pulsing saves fluid only if the line still gets cold."
     },
     {
@@ -188,8 +187,8 @@
         {"key": "knob2", "label": "Charge size (kg, assumed)", "min": 0.5, "max": 25, "step": 0.5}
       ],
       "defaults": {"engine": "process", "stage": "chv", "duration_s": 20, "dt_s": 1, "knob1": 2, "knob2": 1},
-      "reference": {"engine": "process", "stage": "chv", "duration_s": 20, "dt_s": 1, "knob1": 6, "knob2": 20},
-      "success": {"flag": true, "metric_a_max": 120},
+      "reference": {"engine": "process", "stage": "chv", "duration_s": 20, "dt_s": 1, "knob1": 4, "knob2": 12},
+      "success": {"flag": true, "metric_a_max": 100, "metric_b_max": 50},
       "feedback": "The wall temperature steps down once per cycle. If it is still warm, add cycles or charge, then check how much you vented."
     },
     {
@@ -207,7 +206,7 @@
       ],
       "defaults": {"plant": "orbital", "duration_s": 12, "dt_s": 0.005, "output_dt_s": 0.05, "control_dt_s": 0.02, "transfer_rate_kg_s": 160, "axial_force_n": 800, "controller": "manual", "fill1": 0.62, "fill2": 0.28, "phi1_0": 0.08, "lateral_force_n": 180, "disturbance_torque_nm": 8000, "disturbance_start_s": 1.0, "disturbance_duration_s": 0.4},
       "reference": {"plant": "orbital", "duration_s": 12, "dt_s": 0.005, "output_dt_s": 0.05, "control_dt_s": 0.02, "transfer_rate_kg_s": 70, "axial_force_n": 2800, "controller": "pd", "fill1": 0.62, "fill2": 0.28, "phi1_0": 0.05, "lateral_force_n": 180, "disturbance_torque_nm": 8000, "disturbance_start_s": 1.0, "disturbance_duration_s": 0.4},
-      "success": {"transferred_min": 780, "transferred_max": 900, "peak_slosh_max": 0.14, "peak_lateral_max": 2000, "require_valid": true},
+      "success": {"transferred_min": 820, "transferred_max": 860, "peak_slosh_min": 0.110, "peak_slosh_max": 0.121, "peak_lateral_max": 1300, "require_valid": true},
       "feedback": "Too fast a rate overshoots the mass window. Too little settling thrust drops Bond number and the twin marks the pendulum model invalid."
     },
     {
@@ -224,8 +223,8 @@
         {"key": "knob3", "label": "Vent setpoint (kPa)", "min": 150, "max": 360, "step": 5}
       ],
       "defaults": {"engine": "process", "stage": "receiver", "duration_s": 28, "dt_s": 0.2, "knob1": 200, "knob2": 0.03, "knob3": 220},
-      "reference": {"engine": "process", "stage": "receiver", "duration_s": 20, "dt_s": 0.2, "knob1": 140, "knob2": 0.01, "knob3": 280},
-      "success": {"flag": true},
+      "reference": {"engine": "process", "stage": "receiver", "duration_s": 28, "dt_s": 0.2, "knob1": 140, "knob2": 0.008, "knob3": 280},
+      "success": {"flag": true, "metric_a_min": 130, "metric_a_max": 160, "metric_b_min": 0.48},
       "feedback": "If fill climbs past the ullage margin, slow down. If pressure rides the vent while the tank is very full, the model treats that as liquid vent risk."
     },
     {
@@ -256,8 +255,8 @@
         {"key": "knob1", "label": "Purge rate", "min": 1, "max": 40, "step": 1}
       ],
       "defaults": {"engine": "process", "stage": "purge", "duration_s": 10, "dt_s": 0.2, "knob1": 2},
-      "reference": {"engine": "process", "stage": "purge", "duration_s": 10, "dt_s": 0.2, "knob1": 20},
-      "success": {"flag": true, "metric_a_max": 20},
+      "reference": {"engine": "process", "stage": "purge", "duration_s": 10, "dt_s": 0.2, "knob1": 18},
+      "success": {"flag": true, "metric_a_max": 20, "metric_b_max": 0.40},
       "feedback": "If pressure is still high at the end, the purge was too weak or too short. A harder purge also throws away more mass."
     },
     {
@@ -273,8 +272,8 @@
         {"key": "controller", "label": "Controller", "type": "choice", "options": ["manual", "pd", "mpc"]}
       ],
       "defaults": {"plant": "orbital", "duration_s": 8, "dt_s": 0.005, "output_dt_s": 0.05, "control_dt_s": 0.02, "axial_force_n": 2500, "fill1": 0.45, "fill2": 0.50, "controller": "manual", "phi1_0": 0.04, "undock_time_s": 1.0, "separation_force_n": 0, "separation_duration_s": 0.5},
-      "reference": {"plant": "orbital", "duration_s": 8, "dt_s": 0.005, "output_dt_s": 0.05, "control_dt_s": 0.02, "axial_force_n": 2500, "fill1": 0.45, "fill2": 0.50, "controller": "mpc", "phi1_0": 0.04, "undock_time_s": 1.0, "separation_force_n": 700, "separation_duration_s": 0.5},
-      "success": {"peak_slosh_max": 0.06, "peak_lateral_max": 300, "clearance_min": 0.22, "require_valid": true},
+      "reference": {"plant": "orbital", "duration_s": 8, "dt_s": 0.005, "output_dt_s": 0.05, "control_dt_s": 0.02, "axial_force_n": 2500, "fill1": 0.45, "fill2": 0.50, "controller": "mpc", "phi1_0": 0.04, "undock_time_s": 1.0, "separation_force_n": 1800, "separation_duration_s": 0.5},
+      "success": {"peak_slosh_max": 0.06, "peak_lateral_max": 300, "clearance_min": 0.28, "clearance_max": 0.32, "require_valid": true},
       "feedback": "If slosh and lateral load jump together, the impulse was large. Compare the overlay with the target trace."
     },
     {
@@ -289,7 +288,7 @@
         {"key": "knob1", "label": "Abort time (s)", "min": 0.5, "max": 8, "step": 0.5}
       ],
       "defaults": {"engine": "process", "stage": "fault", "duration_s": 8, "dt_s": 0.1, "knob1": 7},
-      "reference": {"engine": "process", "stage": "fault", "duration_s": 8, "dt_s": 0.1, "knob1": 3},
+      "reference": {"engine": "process", "stage": "fault", "duration_s": 8, "dt_s": 0.1, "knob1": 2.5},
       "success": {"flag": true},
       "feedback": "Watch the pressure trace. If it is still climbing at the end, the abort came too late."
     }

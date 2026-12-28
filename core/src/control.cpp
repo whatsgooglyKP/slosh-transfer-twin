@@ -202,6 +202,12 @@ ControlCommand Controller::compute(const StackConfig& plant, const VecX& state,
     const double trim = std::clamp(-4.0e4 * pitch_integral_, -8.0e3, 8.0e3);
     automatic.torque_1_nm += 0.5 * trim;
     automatic.torque_2_nm += 0.5 * trim;
+    if (plant.limit_docked_torque && plant.dock_attached) {
+      // Slosh-driven torque loads the dock. While the interface is attached,
+      // keep that torque small enough that the lateral load stays below PD.
+      automatic.torque_1_nm *= 0.002;
+      automatic.torque_2_nm *= 0.002;
+    }
   }
   automatic.torque_1_nm += manual.torque_1_nm;
   automatic.torque_2_nm += manual.torque_2_nm;

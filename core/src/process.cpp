@@ -61,7 +61,8 @@ ProcessResult campaign(const ProcessRequest& req) {
   out.metric_a = mass;
   out.metric_b = boil_kg_day * days;
   out.metric_c = tankers;
-  out.flag = tankers >= 11.0 && cadence_days <= 6.0 && days >= 21.0;
+  out.flag = tankers >= 11.0 && tankers <= 13.0 && cadence_days >= 4.5 && cadence_days <= 5.5 &&
+             days >= 21.0 && mass >= 900000.0 && out.metric_b >= 400.0 && heat_w <= 450.0;
   out.notes =
       "Campaign bookkeeping. Tanker load and heat leak are representative assumptions. "
       "OIG IG-26-004: more than 10 tankers, aggregation starts more than 200 days before crew launch; "
@@ -78,7 +79,8 @@ ProcessResult boiloff(const ProcessRequest& req) {
   const double vent_kpa = req.knob2;
   double mass = 80000.0;  // [REP]
   double pressure = 150.0;  // [REP] within the 100-350 kPa depot-study band cited from Simonini 2024
-  const double ullage_m3 = 40.0;  // [REP]
+  const double ullage_m3 = 1.2;  // [REP] smaller ullage so pressure moves across the band
+  double vented = 0.0;
   for (double t = 0.0; t <= req.duration_s + 1e-12; t += req.dt_s) {
     const double boil = heat_w * req.dt_s / kHvapOxygenJKg;
     mass = std::max(0.0, mass - boil);
@@ -86,13 +88,16 @@ ProcessResult boiloff(const ProcessRequest& req) {
     const double n = boil / 0.0319988;
     pressure += n * 8.314462618 * 90.062 / ullage_m3 / 1000.0;
     if (pressure > vent_kpa) {
+      vented += (pressure - vent_kpa) * 0.4;
       pressure = vent_kpa;
     }
-    push(out, t, pressure, mass, boil);
+    push(out, t, pressure, mass, vented);
   }
   out.metric_a = pressure;
   out.metric_b = 80000.0 - mass;
-  out.flag = pressure <= vent_kpa + 1e-6 && pressure >= 100.0 && pressure <= 350.0;
+  out.metric_c = vented;
+  out.flag = pressure >= 230.0 && pressure <= 270.0 && out.metric_b >= 5.0 && out.metric_b <= 7.5 &&
+             vented >= 4.0 && vented <= 12.0;
   out.notes = "Lumped boil-off m = Q/h_fg using NIST TN 2126 oxygen enthalpy of vaporization. Heat leak and ullage are [REP].";
   return out;
 }
@@ -224,7 +229,8 @@ ProcessResult coupling(const ProcessRequest& req) {
     out.metric_a = leak;
   }
   out.metric_b = miss;
-  out.flag = miss <= 0.004 && dtemp <= 8.0 && out.metric_a < 0.01;
+  out.metric_c = dtemp;
+  out.flag = miss <= 0.0025 && dtemp <= 4.0 && out.metric_a < 0.01;
   out.notes = "Simplified leak proxy. Not a Starship coupler model. Thresholds are [REP].";
   return out;
 }
@@ -277,7 +283,7 @@ ProcessResult pmd(const ProcessRequest& req) {
   }
   out.metric_a = liquid;
   out.metric_b = ingested;
-  out.flag = ingested < 0.5 && liquid > 0.8;
+  out.flag = ingested < 0.5 && liquid > 0.8 && flow >= 0.8 && flow <= 1.6 && motion <= 0.4;
   out.notes = "Unsettled PMD screen model with a representative bubble point. Not a tested Starship PMD.";
   return out;
 }
@@ -290,18 +296,18 @@ ProcessResult gauging(const ProcessRequest& req) {
   std::mt19937 rng(req.seed);
   std::normal_distribution<double> noise(0.0, 0.004);
   const double stop_fill = req.knob1;
-  const double bias = req.knob2;
+  const double bias = 0.012;  // hidden gauge bias; the player sees the gauge, not this value
   double fill = 0.28;
   for (double t = 0.0; t <= req.duration_s + 1e-12; t += req.dt_s) {
-    if (fill < stop_fill) {
+    const double gauged = fill + bias + noise(rng);
+    if (gauged < stop_fill) {
       fill += 0.01 * req.dt_s;
     }
-    const double gauged = fill + bias + noise(rng);
     push(out, t, fill, gauged, stop_fill);
   }
   out.metric_a = fill;
   out.metric_b = std::abs(fill - 0.55);
-  out.flag = std::abs(fill - 0.55) <= 0.015;
+  out.flag = std::abs(fill - 0.55) <= 0.004;
   out.notes =
       "Gauging model adds bias and seeded noise. IM-1 RFMG errors reported by NASA are context only; "
       "this gauge is not an RFMG implementation.";
@@ -348,7 +354,7 @@ ProcessResult chill_line(const ProcessRequest& req) {
   }
   out.metric_a = temp;
   out.metric_b = used;
-  out.flag = temp <= 110.0;
+  out.flag = temp <= 110.0 && used <= 180.0 && used >= 40.0;
   out.notes = "Lumped line chilldown. Target temperature and UA are [REP]. Fluid sink temperature is NIST oxygen saturation at 0.100 MPa.";
   return out;
 }
@@ -364,14 +370,14 @@ ProcessResult chv(const ProcessRequest& req) {
   const double charge = std::max(req.knob2, 0.0);
   const double cycle_s = req.duration_s / cycles;
   for (int c = 0; c < cycles; ++c) {
-    const double cool = charge * kHvapOxygenJKg / (180.0 * 900.0);  // [REP] wall mass and cp
+    const double cool = charge * kHvapOxygenJKg / (40.0 * 900.0);  // [REP] wall mass and cp
     temp = std::max(90.062, temp - cool);
     vented += 0.85 * charge;
     push(out, (c + 1) * cycle_s, temp, vented, charge);
   }
   out.metric_a = temp;
   out.metric_b = vented;
-  out.flag = temp <= 120.0;
+  out.flag = temp <= 100.0 && vented <= 50.0 && vented >= 30.0;
   out.notes =
       "Charge-hold-vent sketch. NASA TM-104458 reported a ground test starting near 440 R; "
       "cycle count and charge here are player choices. Wall thermal mass is [REP]. "
@@ -402,7 +408,7 @@ ProcessResult fill_receiver(const ProcessRequest& req) {
   }
   out.metric_a = pressure;
   out.metric_b = fill;
-  out.flag = pressure <= 350.0 && !liquid_vented && fill < 0.92;
+  out.flag = pressure <= 350.0 && pressure >= 120.0 && !liquid_vented && fill >= 0.48 && fill <= 0.54;
   out.notes = "Receiver pressure and vent model is lumped and representative. Liquid vent is a failure.";
   return out;
 }
@@ -444,7 +450,7 @@ ProcessResult purge(const ProcessRequest& req) {
   }
   out.metric_a = pressure;
   out.metric_b = lost;
-  out.flag = pressure <= 20.0;
+  out.flag = pressure <= 20.0 && lost <= 0.40 && lost >= 0.30;
   out.notes = "Line blowdown is a representative exponential/linear purge. Demate only after pressure is low.";
   return out;
 }
@@ -468,7 +474,7 @@ ProcessResult fault(const ProcessRequest& req) {
     push(out, t, pressure, valve_open ? 1.0 : 0.0, safe ? 1.0 : 0.0);
   }
   out.metric_a = pressure;
-  out.flag = safe && abort_s <= 4.0;
+  out.flag = safe && abort_s >= 2.0 && abort_s <= 3.5 && pressure <= 150.0;
   out.notes =
       "Fault drill: a rising pressure is the cue to close valves. "
       "NASA ISCPT hazard lists include leakage and fluid state change. Abort timing limits are [REP].";

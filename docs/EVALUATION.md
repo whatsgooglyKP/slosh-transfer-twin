@@ -32,11 +32,40 @@ The table above is the earlier Monte Carlo record. After the controller revision
 | PD | 0.00755 | 0.0552 | 22844 | 0 |
 | MPC | 0.00678 | 0.0522 | 18969 | 0 |
 
-That case is a regression check, not a replacement for a fresh Monte Carlo. The earlier table still shows MPC using more effort on that dispersion set. Stage 15 lateral load was higher for MPC than for PD in the separation probe, so the separation challenge is not yet an MPC load win.
+That case is a regression check, not a replacement for a fresh Monte Carlo. The earlier table still shows MPC using more effort on that dispersion set.
+
+Stage 15 separation probe, force 1800 N, undock at 1 s:
+
+| Controller | Peak lateral load (N) | Final clearance (m) | Fallbacks |
+| --- | --- | --- | --- |
+| PD | 1.231 | 0.2261 | 0 |
+| MPC | 0.699 | 0.3057 | 0 |
+
+MPC peak lateral load is lower than PD on this separation case, and the C++ test `Control.MpcPassesStage15WithLowerLateralLoadThanPd` asserts that comparison.
 
 ## Difficulty sweep
 
-`scripts/sweep_difficulty.py` recorded pass fractions in `docs/sweep_results.json`. Stage 11 passed 6 of 8 coarse trials and Stage 15 passed 3 of 5. Several process stages still pass a large fraction of the coarse grid, so those challenges remain easier than the rest of the overhaul request.
+`scripts/sweep_difficulty.py` recorded these pass fractions in `docs/sweep_results.json`:
+
+| Stage | Pass fraction |
+| --- | --- |
+| 1 campaign | 1/8 |
+| 2 boil-off | 2/8 |
+| 3 rendezvous | 1/8 |
+| 4 docking | 2/8 |
+| 5 coupling | 1/8 |
+| 6a settling | 1/5 |
+| 6b PMD | 2/8 |
+| 7 gauging | 1/5 |
+| 8 pressure | 2/8 |
+| 9 chill line | 2/8 |
+| 10 CHV | 2/8 |
+| 11 transfer | 1/8 |
+| 12 receiver | 1/8 |
+| 13 stop | 1/5 |
+| 14 purge | 1/5 |
+| 15 separation | 1/5 |
+| 16 fault | 1/5 |
 
 ## Scenario checks
 

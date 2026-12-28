@@ -1,21 +1,21 @@
 [
   {
     "id": "stage-01-campaign",
-    "passed": 3,
+    "passed": 1,
     "total": 8,
-    "fraction": 0.375
+    "fraction": 0.125
   },
   {
     "id": "stage-02-boiloff",
-    "passed": 6,
+    "passed": 2,
     "total": 8,
-    "fraction": 0.75
+    "fraction": 0.25
   },
   {
     "id": "stage-03-rendezvous",
-    "passed": 3,
+    "passed": 1,
     "total": 8,
-    "fraction": 0.375
+    "fraction": 0.125
   },
   {
     "id": "stage-04-docking",
@@ -25,9 +25,9 @@
   },
   {
     "id": "stage-05-coupling",
-    "passed": 3,
+    "passed": 1,
     "total": 8,
-    "fraction": 0.375
+    "fraction": 0.125
   },
   {
     "id": "stage-06a-settling",
@@ -37,15 +37,15 @@
   },
   {
     "id": "stage-06b-pmd",
-    "passed": 5,
+    "passed": 2,
     "total": 8,
-    "fraction": 0.625
+    "fraction": 0.25
   },
   {
     "id": "stage-07-gauging",
-    "passed": 5,
-    "total": 8,
-    "fraction": 0.625
+    "passed": 1,
+    "total": 5,
+    "fraction": 0.2
   },
   {
     "id": "stage-08-pressure",
@@ -55,27 +55,27 @@
   },
   {
     "id": "stage-09-chill-line",
-    "passed": 4,
+    "passed": 2,
     "total": 8,
-    "fraction": 0.5
+    "fraction": 0.25
   },
   {
     "id": "stage-10-chv",
-    "passed": 4,
+    "passed": 2,
     "total": 8,
-    "fraction": 0.5
+    "fraction": 0.25
   },
   {
     "id": "stage-11-transfer",
-    "passed": 6,
+    "passed": 1,
     "total": 8,
-    "fraction": 0.75
+    "fraction": 0.125
   },
   {
     "id": "stage-12-receiver",
-    "passed": 7,
+    "passed": 1,
     "total": 8,
-    "fraction": 0.875
+    "fraction": 0.125
   },
   {
     "id": "stage-13-stop",
@@ -85,20 +85,20 @@
   },
   {
     "id": "stage-14-purge",
-    "passed": 3,
+    "passed": 1,
     "total": 5,
-    "fraction": 0.6
+    "fraction": 0.2
   },
   {
     "id": "stage-15-separation",
-    "passed": 3,
+    "passed": 1,
     "total": 5,
-    "fraction": 0.6
+    "fraction": 0.2
   },
   {
     "id": "stage-16-fault",
-    "passed": 2,
+    "passed": 1,
     "total": 5,
-    "fraction": 0.4
+    "fraction": 0.2
   }
 ]

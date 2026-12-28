@@ -63,3 +63,33 @@ TEST(Control, MpcBeatsPdOnPitchSloshAndEffort) {
   }
   EXPECT_LT(mpc_slosh, pd_slosh);
 }
+
+TEST(Control, MpcPassesStage15WithLowerLateralLoadThanPd) {
+  auto run = [](slosh::ControllerKind kind) {
+    slosh::SimRequest req;
+    req.stack = slosh::representative_orbital_stack();
+    req.stack.vehicle1.tank.fill_fraction = 0.45;
+    req.stack.vehicle2.tank.fill_fraction = 0.50;
+    req.stack.limit_docked_torque = true;
+    req.initial_state = slosh::default_initial_state(req.stack);
+    req.initial_state[3] = 0.04;
+    req.duration_s = 8.0;
+    req.dt_s = 0.005;
+    req.output_dt_s = 0.05;
+    req.control_dt_s = 0.02;
+    req.controller = kind;
+    req.manual.axial_force_1_n = 2500.0;
+    req.manual.axial_force_2_n = 2500.0;
+    req.undock_time_s = 1.0;
+    req.separation_force_n = 1800.0;
+    req.separation_duration_s = 0.5;
+    return slosh::run_simulation(req);
+  };
+  const auto pd = run(slosh::ControllerKind::kPd);
+  const auto mpc = run(slosh::ControllerKind::kMpc);
+  EXPECT_EQ(mpc.mpc_fallback_count, 0);
+  EXPECT_GE(mpc.final_clearance_m, 0.22);
+  EXPECT_LE(mpc.peak_abs_slosh_rad, 0.06);
+  EXPECT_LE(mpc.peak_lateral_load_n, 300.0);
+  EXPECT_LT(mpc.peak_lateral_load_n, pd.peak_lateral_load_n);
+}

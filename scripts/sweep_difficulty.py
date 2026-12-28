@@ -21,11 +21,27 @@ def passes(result: dict, rule: dict) -> bool:
         return False
     if "metric_a_max" in rule and result.get("metric_a", 1e99) > rule["metric_a_max"]:
         return False
+    if "metric_a_min" in rule and result.get("metric_a", -1e99) < rule["metric_a_min"]:
+        return False
+    if "metric_c_min" in rule and result.get("metric_c", -1e99) < rule["metric_c_min"]:
+        return False
     if "metric_b_max" in rule and result.get("metric_b", 1e99) > rule["metric_b_max"]:
         return False
     if "metric_c_max" in rule and result.get("metric_c", 1e99) > rule["metric_c_max"]:
         return False
     if "peak_slosh_max" in rule and result.get("peak_abs_slosh_rad", 1e99) > rule["peak_slosh_max"]:
+        return False
+    if "peak_slosh_min" in rule and result.get("peak_abs_slosh_rad", -1e99) < rule["peak_slosh_min"]:
+        return False
+    if "clearance_max" in rule and result.get("final_clearance_m", 1e99) > rule["clearance_max"]:
+        return False
+    if "transferred_min" in rule and result.get("transferred_kg", -1e99) < rule["transferred_min"]:
+        return False
+    if "transferred_max" in rule and result.get("transferred_kg", 1e99) > rule["transferred_max"]:
+        return False
+    if "metric_b_min" in rule and result.get("metric_b", -1e99) < rule["metric_b_min"]:
+        return False
+    if "metric_b_max" in rule and result.get("metric_b", 1e99) > rule["metric_b_max"]:
         return False
     if "peak_lateral_max" in rule and result.get("peak_lateral_load_n", 1e99) > rule["peak_lateral_max"]:
         return False
