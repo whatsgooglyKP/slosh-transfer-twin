@@ -1,0 +1,294 @@
+{
+  "seed": 20261226,
+  "n_per_controller": 12,
+  "parameter_class": "representative_assumption",
+  "flight_qualified": false,
+  "controllers": {
+    "pd": {
+      "rms_pitch_rad": {
+        "n": 12,
+        "p50": 0.003874330241077761,
+        "p90": 0.006010394042886321,
+        "mean": 0.004073549569908483
+      },
+      "peak_lateral_load_n": {
+        "n": 12,
+        "p50": 30216.977242980356,
+        "p90": 49032.15737701657,
+        "mean": 32055.616689712795
+      },
+      "control_effort_nms": {
+        "n": 12,
+        "p50": 11686.515875315865,
+        "p90": 15989.309114511072,
+        "mean": 11923.562236697459
+      },
+      "fallback_total": 0,
+      "cases": [
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.004564766193715846,
+          "peak_abs_pitch_rad": 0.0122253287471855,
+          "peak_lateral_load_n": 30216.977242980356,
+          "peak_abs_slosh_rad": 0.05561458740224672,
+          "control_effort_nms": 13168.182717948623,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.0051082912118294395,
+          "peak_abs_pitch_rad": 0.014375442868582323,
+          "peak_lateral_load_n": 35513.91617923828,
+          "peak_abs_slosh_rad": 0.07381712255455516,
+          "control_effort_nms": 13991.001544054872,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.0034181204508934807,
+          "peak_abs_pitch_rad": 0.008173347816253403,
+          "peak_lateral_load_n": 20200.214703739068,
+          "peak_abs_slosh_rad": 0.06558691208349007,
+          "control_effort_nms": 9791.125605553181,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.0032721024462576864,
+          "peak_abs_pitch_rad": 0.01650983338697545,
+          "peak_lateral_load_n": 40805.16402679407,
+          "peak_abs_slosh_rad": 0.042168113244492066,
+          "control_effort_nms": 11686.515875315865,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.0035479805002599394,
+          "peak_abs_pitch_rad": 0.01289591118173405,
+          "peak_lateral_load_n": 31870.915999280736,
+          "peak_abs_slosh_rad": 0.03294740356369431,
+          "control_effort_nms": 9661.319093918639,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.003874330241077761,
+          "peak_abs_pitch_rad": 0.019847586608047186,
+          "peak_lateral_load_n": 49032.15737701657,
+          "peak_abs_slosh_rad": 0.09012478794482863,
+          "control_effort_nms": 14443.271107189392,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.004414050902076122,
+          "peak_abs_pitch_rad": 0.011754762758019517,
+          "peak_lateral_load_n": 29043.249618473594,
+          "peak_abs_slosh_rad": 0.059770660032765495,
+          "control_effort_nms": 11940.177190812543,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.0019219144711833556,
+          "peak_abs_pitch_rad": 0.0030700021110742883,
+          "peak_lateral_load_n": 1508.8857100951107,
+          "peak_abs_slosh_rad": 0.03554701555381164,
+          "control_effort_nms": 5224.997706056083,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.0026867410731351428,
+          "peak_abs_pitch_rad": 0.008681761986032582,
+          "peak_lateral_load_n": 21456.64131980807,
+          "peak_abs_slosh_rad": 0.06262730079953721,
+          "control_effort_nms": 9959.267483014435,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.003950623540657942,
+          "peak_abs_pitch_rad": 0.010943462908023971,
+          "peak_lateral_load_n": 27046.93924403812,
+          "peak_abs_slosh_rad": 0.03853347086812899,
+          "control_effort_nms": 11106.913417432836,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.006113279764928757,
+          "peak_abs_pitch_rad": 0.019720894684185638,
+          "peak_lateral_load_n": 48723.935933702924,
+          "peak_abs_slosh_rad": 0.09094546379172341,
+          "control_effort_nms": 15989.309114511072,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "pd",
+          "rms_pitch_rad": 0.006010394042886321,
+          "peak_abs_pitch_rad": 0.019929804280769268,
+          "peak_lateral_load_n": 49248.402921386616,
+          "peak_abs_slosh_rad": 0.07796192410662273,
+          "control_effort_nms": 16120.66598456198,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        }
+      ]
+    },
+    "mpc": {
+      "rms_pitch_rad": {
+        "n": 12,
+        "p50": 0.0023284875571656636,
+        "p90": 0.003763423433917191,
+        "mean": 0.002653936116624359
+      },
+      "peak_lateral_load_n": {
+        "n": 12,
+        "p50": 30264.381154033337,
+        "p90": 49081.61280126273,
+        "mean": 32099.80044358435
+      },
+      "control_effort_nms": {
+        "n": 12,
+        "p50": 50915.830309787234,
+        "p90": 75307.95131138874,
+        "mean": 54568.0370036072
+      },
+      "fallback_total": 0,
+      "cases": [
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.0021772939108316595,
+          "peak_abs_pitch_rad": 0.012227167462445586,
+          "peak_lateral_load_n": 30264.381154033337,
+          "peak_abs_slosh_rad": 0.047586655619231144,
+          "control_effort_nms": 50915.830309787234,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.0028816314893365842,
+          "peak_abs_pitch_rad": 0.01437721525733834,
+          "peak_lateral_load_n": 35561.099462582795,
+          "peak_abs_slosh_rad": 0.06661318009728377,
+          "control_effort_nms": 67387.24685424514,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.0023284875571656636,
+          "peak_abs_pitch_rad": 0.008172676626250963,
+          "peak_lateral_load_n": 20182.644473946402,
+          "peak_abs_slosh_rad": 0.065933365117254,
+          "control_effort_nms": 39427.519335232944,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.0026938138742983227,
+          "peak_abs_pitch_rad": 0.016511595329914867,
+          "peak_lateral_load_n": 40851.71697472307,
+          "peak_abs_slosh_rad": 0.045378363680585405,
+          "control_effort_nms": 54471.87930334767,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.0020912105897427607,
+          "peak_abs_pitch_rad": 0.012897702278880862,
+          "peak_lateral_load_n": 31917.889368278244,
+          "peak_abs_slosh_rad": 0.03411708446993807,
+          "control_effort_nms": 44728.67117838484,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.0034228606092237377,
+          "peak_abs_pitch_rad": 0.019849461288935652,
+          "peak_lateral_load_n": 49081.61280126273,
+          "peak_abs_slosh_rad": 0.08843679768699983,
+          "control_effort_nms": 70895.18384927676,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.00262763855982541,
+          "peak_abs_pitch_rad": 0.011756467136344834,
+          "peak_lateral_load_n": 29088.7568007492,
+          "peak_abs_slosh_rad": 0.05336092850465873,
+          "control_effort_nms": 61302.7070200844,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.0012719348912900914,
+          "peak_abs_pitch_rad": 0.0019705794572965015,
+          "peak_lateral_load_n": 1619.3643878592788,
+          "peak_abs_slosh_rad": 0.03554802000547202,
+          "control_effort_nms": 12429.577751142488,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.0020449001136963914,
+          "peak_abs_pitch_rad": 0.00868247292002734,
+          "peak_lateral_load_n": 21475.095098980342,
+          "peak_abs_slosh_rad": 0.06267391465966486,
+          "control_effort_nms": 42695.19122978608,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.002098718511340036,
+          "peak_abs_pitch_rad": 0.010945007397429728,
+          "peak_lateral_load_n": 27087.65925987689,
+          "peak_abs_slosh_rad": 0.031546845022509755,
+          "control_effort_nms": 50657.59382490714,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.0044453198588244635,
+          "peak_abs_pitch_rad": 0.01972266265530382,
+          "peak_lateral_load_n": 48771.21142218503,
+          "peak_abs_slosh_rad": 0.08873386731977802,
+          "control_effort_nms": 84597.09207570297,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        },
+        {
+          "controller": "mpc",
+          "rms_pitch_rad": 0.003763423433917191,
+          "peak_abs_pitch_rad": 0.019931607824188062,
+          "peak_lateral_load_n": 49296.174118534924,
+          "peak_abs_slosh_rad": 0.07689662173055471,
+          "control_effort_nms": 75307.95131138874,
+          "mpc_fallback_count": 0,
+          "any_invalid_regime": false
+        }
+      ]
+    }
+  }
+}

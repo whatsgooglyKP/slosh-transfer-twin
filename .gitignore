@@ -1,5 +1,6 @@
 # C++ / CMake
 build/
+build-san/
 cmake-build-*/
 CMakeCache.txt
 CMakeFiles/
@@ -28,6 +29,7 @@ dist/
 node_modules/
 .vite/
 viz/dist/
+viz/node_modules/
 
 # Editors / OS
 .vscode/
@@ -38,3 +40,4 @@ viz/dist/
 outputs/
 runs/
 *.log
+validation/results_stdout.txt

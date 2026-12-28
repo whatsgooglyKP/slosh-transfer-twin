@@ -1,0 +1,53 @@
+{
+  "flight_qualified": false,
+  "checks": [
+    {
+      "id": "V1_V2",
+      "source": "Boisneau et al., EUCASS 2019-0841 Table 4; Dodge 2000 Table 3.2",
+      "quoted_length_m": 0.064,
+      "quoted_frequency_hz": 1.98,
+      "computed_length_m": 0.06350001912429123,
+      "computed_frequency_hz": 1.9781886570584177,
+      "dispersion_frequency_hz": 1.978188657058418,
+      "length_rel_error_vs_quote": 0.007812201182949476,
+      "frequency_rel_error_vs_quote": 0.0009148196674657829,
+      "frequency_match_dispersion": true,
+      "pass_length_1pct": true,
+      "pass_frequency_2pct": true,
+      "note": "EUCASS tank has a spherical cap; Dodge formulas are flat-bottom. Length and frequency do not depend on liquid mass. Quoted L1=6.4 cm and f1=1.98 Hz are the paper's Dodge values."
+    },
+    {
+      "id": "V2_sim",
+      "analytical_hz": 1.9781886570584177,
+      "simulated_hz": 1.9607843137254888,
+      "crossings_s": [
+        0.1300000000000001,
+        0.6400000000000005,
+        1.1400000000000008,
+        1.6500000000000012
+      ],
+      "rel_error": 0.00879812108457307,
+      "pass_5pct": true,
+      "note": "Bench surrogate holds the tank against gravity. Coupled dock partner is heavy but not perfectly fixed."
+    },
+    {
+      "id": "bond_thresholds",
+      "nasa_bo_lt_10": "NTRS 20160008014: Bo<10 surface-tension dominated",
+      "arxiv_bo_lesssim_1": "arXiv 2605.00168: spectrum shift once Bo \u2272 1",
+      "water_eucass_radius_accel_for_bo_10": 0.055157574127460966,
+      "regime_bo_0_4": "invalid_capillary",
+      "regime_bo_4": "marginal_low_bond",
+      "regime_bo_25": "gravity_driven"
+    },
+    {
+      "id": "V3",
+      "status": "not_run",
+      "reason": "Basilisk was not installed or executed in this build environment. No trajectory agreement is claimed."
+    },
+    {
+      "id": "V4_V5",
+      "status": "not_digitized",
+      "reason": "TechPort 91476 / NTRS 20150018438 and SPHERES-Slosh figures were not digitized. No curve-fit agreement is claimed. SPHERES-Slosh raw data availability remains unverified."
+    }
+  ]
+}

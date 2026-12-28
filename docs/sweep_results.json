@@ -1,0 +1,104 @@
+[
+  {
+    "id": "stage-01-campaign",
+    "passed": 1,
+    "total": 8,
+    "fraction": 0.125
+  },
+  {
+    "id": "stage-02-boiloff",
+    "passed": 2,
+    "total": 8,
+    "fraction": 0.25
+  },
+  {
+    "id": "stage-03-rendezvous",
+    "passed": 1,
+    "total": 8,
+    "fraction": 0.125
+  },
+  {
+    "id": "stage-04-docking",
+    "passed": 2,
+    "total": 8,
+    "fraction": 0.25
+  },
+  {
+    "id": "stage-05-coupling",
+    "passed": 1,
+    "total": 8,
+    "fraction": 0.125
+  },
+  {
+    "id": "stage-06a-settling",
+    "passed": 1,
+    "total": 5,
+    "fraction": 0.2
+  },
+  {
+    "id": "stage-06b-pmd",
+    "passed": 2,
+    "total": 8,
+    "fraction": 0.25
+  },
+  {
+    "id": "stage-07-gauging",
+    "passed": 1,
+    "total": 5,
+    "fraction": 0.2
+  },
+  {
+    "id": "stage-08-pressure",
+    "passed": 2,
+    "total": 8,
+    "fraction": 0.25
+  },
+  {
+    "id": "stage-09-chill-line",
+    "passed": 2,
+    "total": 8,
+    "fraction": 0.25
+  },
+  {
+    "id": "stage-10-chv",
+    "passed": 2,
+    "total": 8,
+    "fraction": 0.25
+  },
+  {
+    "id": "stage-11-transfer",
+    "passed": 1,
+    "total": 8,
+    "fraction": 0.125
+  },
+  {
+    "id": "stage-12-receiver",
+    "passed": 1,
+    "total": 8,
+    "fraction": 0.125
+  },
+  {
+    "id": "stage-13-stop",
+    "passed": 1,
+    "total": 5,
+    "fraction": 0.2
+  },
+  {
+    "id": "stage-14-purge",
+    "passed": 1,
+    "total": 5,
+    "fraction": 0.2
+  },
+  {
+    "id": "stage-15-separation",
+    "passed": 1,
+    "total": 5,
+    "fraction": 0.2
+  },
+  {
+    "id": "stage-16-fault",
+    "passed": 1,
+    "total": 5,
+    "fraction": 0.2
+  }
+]
