@@ -1,0 +1,313 @@
+{
+  "repo_commit": "b3c9e72",
+  "generated_utc": "2027-01-01T01:31:57+00:00",
+  "python": "3.13.5",
+  "xi_11": 1.8411837813406593,
+  "flight_qualified": false,
+  "summary": {
+    "checks_scored": 25,
+    "passed": 21,
+    "failed": 4,
+    "not_modeled": 1,
+    "config_override": 1
+  },
+  "rows": [
+    {
+      "check": "C1 slosh frequency vs fill height",
+      "case": "bench R=0.115 m, h/R=0.25, g=9.81 m/s^2, undamped",
+      "expected": 1.308436853846301,
+      "simulated": 1.3083067140703877,
+      "error_pct": -0.009946202258877896,
+      "threshold_pct": 1.0,
+      "unit": "Hz",
+      "status": "PASS",
+      "note": "6 downward zero crossings of phi1, dt=0.0005 s"
+    },
+    {
+      "check": "C1 slosh frequency vs fill height",
+      "case": "bench R=0.115 m, h/R=0.5, g=9.81 m/s^2, undamped",
+      "expected": 1.6997130957658337,
+      "simulated": 1.6996370834814911,
+      "error_pct": -0.004472065581654568,
+      "threshold_pct": 1.0,
+      "unit": "Hz",
+      "status": "PASS",
+      "note": "6 downward zero crossings of phi1, dt=0.0005 s"
+    },
+    {
+      "check": "C1 slosh frequency vs fill height",
+      "case": "bench R=0.115 m, h/R=1, g=9.81 m/s^2, undamped",
+      "expected": 1.9450182619034622,
+      "simulated": 1.9450249709812168,
+      "error_pct": 0.0003449364916563547,
+      "threshold_pct": 1.0,
+      "unit": "Hz",
+      "status": "PASS",
+      "note": "6 downward zero crossings of phi1, dt=0.0005 s"
+    },
+    {
+      "check": "C1 slosh frequency vs fill height",
+      "case": "bench R=0.115 m, h/R=1.304, g=9.81 m/s^2, undamped",
+      "expected": 1.9782923177842668,
+      "simulated": 1.9783098545823492,
+      "error_pct": 0.0008864614154698966,
+      "threshold_pct": 1.0,
+      "unit": "Hz",
+      "status": "PASS",
+      "note": "6 downward zero crossings of phi1, dt=0.0005 s"
+    },
+    {
+      "check": "C1 slosh frequency vs fill height",
+      "case": "bench R=0.115 m, h/R=2, g=9.81 m/s^2, undamped",
+      "expected": 1.9933304136955932,
+      "simulated": 1.9933375021692985,
+      "error_pct": 0.0003556095696247004,
+      "threshold_pct": 1.0,
+      "unit": "Hz",
+      "status": "PASS",
+      "note": "6 downward zero crossings of phi1, dt=0.0005 s"
+    },
+    {
+      "check": "C2 free-decay damping ratio",
+      "case": "bench water, h/R=0.5, Mikishev correlation (damping_override=-1)",
+      "expected": 0.0031868150745510953,
+      "simulated": 0.0031881638780421957,
+      "error_pct": 0.04232449827012469,
+      "threshold_pct": 5.0,
+      "unit": "-",
+      "status": "PASS",
+      "note": "log-decrement fit over 67 peaks of phi1"
+    },
+    {
+      "check": "C2 free-decay damping ratio",
+      "case": "bench water, h/R=1.304, Mikishev correlation (damping_override=-1)",
+      "expected": 0.0022683036648199475,
+      "simulated": 0.0022707873732234008,
+      "error_pct": 0.10949629196364274,
+      "threshold_pct": 5.0,
+      "unit": "-",
+      "status": "PASS",
+      "note": "log-decrement fit over 79 peaks of phi1"
+    },
+    {
+      "check": "C2 free-decay damping ratio",
+      "case": "bench water, h/R=2, Mikishev correlation (damping_override=-1)",
+      "expected": 0.0022683036648199475,
+      "simulated": 0.0022712161763289813,
+      "error_pct": 0.12840042337386878,
+      "threshold_pct": 5.0,
+      "unit": "-",
+      "status": "PASS",
+      "note": "log-decrement fit over 79 peaks of phi1"
+    },
+    {
+      "check": "C2 free-decay damping ratio",
+      "case": "bench water, h/R=1.3043, repo default damping_override=0.01",
+      "expected": 0.0022683036648199475,
+      "simulated": 0.00999727976749559,
+      "error_pct": 340.738157000207,
+      "threshold_pct": 5.0,
+      "unit": "-",
+      "status": "CONFIG_OVERRIDE",
+      "note": "eucass_ground_tank() ships damping_override=0.01, a fixed assumption that replaces the Mikishev value; recorded, not scored as a model failure; 79 peaks"
+    },
+    {
+      "check": "C3a low-g settling frequency",
+      "case": "orbital LOX stack, 2000 N settling per vehicle, a=0.03806 m/s^2, Bo=7419",
+      "expected": 0.03439756448006013,
+      "simulated": 0.03563237401445479,
+      "error_pct": 3.5898167590047505,
+      "threshold_pct": 5.0,
+      "unit": "Hz",
+      "status": "PASS",
+      "note": "free-flying docked stack vs fixed-tank formula; 6 crossings"
+    },
+    {
+      "check": "C3a low-g settling frequency",
+      "case": "orbital LOX stack, 20000 N settling per vehicle, a=0.38055 m/s^2, Bo=74194",
+      "expected": 0.1087746497194955,
+      "simulated": 0.11216451429023698,
+      "error_pct": 3.1164104683243252,
+      "threshold_pct": 5.0,
+      "unit": "Hz",
+      "status": "PASS",
+      "note": "free-flying docked stack vs fixed-tank formula; 6 crossings"
+    },
+    {
+      "check": "C3a low-g settling frequency",
+      "case": "orbital LOX stack, 100000 N settling per vehicle, a=1.90276 m/s^2, Bo=370971",
+      "expected": 0.24322751100152037,
+      "simulated": 0.252512533299079,
+      "error_pct": 3.8174227328670107,
+      "threshold_pct": 5.0,
+      "unit": "Hz",
+      "status": "PASS",
+      "note": "free-flying docked stack vs fixed-tank formula; 6 crossings"
+    },
+    {
+      "check": "C3b Bond regime label",
+      "case": "orbital coast, no thrust, Bo=0.195",
+      "expected": "invalid_capillary",
+      "simulated": "invalid_capillary",
+      "error_pct": 0.0,
+      "threshold_pct": 0.0,
+      "unit": "label",
+      "status": "PASS",
+      "note": "label only; does not change the dynamics"
+    },
+    {
+      "check": "C3b Bond regime label",
+      "case": "orbital, 2000 N settling per vehicle, Bo=7419",
+      "expected": "gravity_driven",
+      "simulated": "gravity_driven",
+      "error_pct": 0.0,
+      "threshold_pct": 0.0,
+      "unit": "label",
+      "status": "PASS",
+      "note": "label only; does not change the dynamics"
+    },
+    {
+      "check": "C3b Bond regime label",
+      "case": "bench water tank, 1 g, Bo=1779",
+      "expected": "gravity_driven",
+      "simulated": "gravity_driven",
+      "error_pct": 0.0,
+      "threshold_pct": 0.0,
+      "unit": "label",
+      "status": "PASS",
+      "note": "label only; does not change the dynamics"
+    },
+    {
+      "check": "C3c capillary (Bo << 1) slosh dynamics",
+      "case": "orbital coast, Bo=0.195, phi1(0)=0.05 rad, phi1_dot(0)=0.01 rad/s",
+      "expected": "bounded capillary oscillation / reorientation set by surface tension",
+      "simulated": "phi1 drifts at 0.01000 rad/s (no restoring torque); phi1(20 s)=0.2500 rad",
+      "error_pct": null,
+      "threshold_pct": null,
+      "unit": "-",
+      "status": "NOT_MODELED",
+      "note": "Surface tension enters only the Bond label; the pendulum has no capillary stiffness."
+    },
+    {
+      "check": "C4 propellant mass conservation",
+      "case": "transfer +40 kg/s for 120 s (moved 4800.0 kg from tank 1; tank 2 gained 4800.0 kg)",
+      "expected": 58110.54196827498,
+      "simulated": 58110.54196836229,
+      "error_pct": 1.5025069189316488e-10,
+      "threshold_pct": 1e-06,
+      "unit": "kg",
+      "status": "PASS",
+      "note": "max-min of total liquid mass over 241 samples, relative to initial"
+    },
+    {
+      "check": "C4 propellant mass conservation",
+      "case": "transfer +100 kg/s for 60 s (moved 6000.0 kg from tank 1; tank 2 gained 6000.0 kg)",
+      "expected": 58110.54196827498,
+      "simulated": 58110.54196827498,
+      "error_pct": 0.0,
+      "threshold_pct": 1e-06,
+      "unit": "kg",
+      "status": "PASS",
+      "note": "max-min of total liquid mass over 121 samples, relative to initial"
+    },
+    {
+      "check": "C4 propellant mass conservation",
+      "case": "transfer -20 kg/s for 60 s (moved -1200.0 kg from tank 1; tank 2 gained -1200.0 kg)",
+      "expected": 58110.54196827498,
+      "simulated": 58110.54196827498,
+      "error_pct": 0.0,
+      "threshold_pct": 1e-06,
+      "unit": "kg",
+      "status": "PASS",
+      "note": "max-min of total liquid mass over 121 samples, relative to initial"
+    },
+    {
+      "check": "C5a slosh mass stays inside tank wall",
+      "case": "bench h/R=0.5, phi1(0)=0.3 rad + 20 N lateral pulse",
+      "expected": 0.115,
+      "simulated": 0.025418224513558952,
+      "error_pct": null,
+      "threshold_pct": null,
+      "unit": "m",
+      "status": "PASS",
+      "note": "expected = tank radius (upper bound); simulated = max |L1 sin(phi1)|; error not applicable"
+    },
+    {
+      "check": "C5a slosh mass stays inside tank wall",
+      "case": "bench h/R=1.304, phi1(0)=0.3 rad + 20 N lateral pulse",
+      "expected": 0.115,
+      "simulated": 0.018763572231659174,
+      "error_pct": null,
+      "threshold_pct": null,
+      "unit": "m",
+      "status": "PASS",
+      "note": "expected = tank radius (upper bound); simulated = max |L1 sin(phi1)|; error not applicable"
+    },
+    {
+      "check": "C5b frequency tracks fill during transfer",
+      "case": "orbital LOX, +170 kg/s, t=15.5 s, h/R=3.089, a=0.3806 m/s^2",
+      "expected": 0.10877396034194739,
+      "simulated": 0.11277303607785505,
+      "error_pct": 3.67650099650317,
+      "threshold_pct": 5.0,
+      "unit": "Hz",
+      "status": "PASS",
+      "note": "3-period window of phi1"
+    },
+    {
+      "check": "C5b frequency tracks fill during transfer",
+      "case": "orbital LOX, +170 kg/s, t=42.0 s, h/R=2.717, a=0.3806 m/s^2",
+      "expected": 0.1087702974065217,
+      "simulated": 0.1138664761733201,
+      "error_pct": 4.6852669233327395,
+      "threshold_pct": 5.0,
+      "unit": "Hz",
+      "status": "PASS",
+      "note": "3-period window of phi1"
+    },
+    {
+      "check": "C5b frequency tracks fill during transfer",
+      "case": "orbital LOX, +170 kg/s, t=68.2 s, h/R=2.349, a=0.3806 m/s^2",
+      "expected": 0.10875613753478974,
+      "simulated": 0.11485072983895915,
+      "error_pct": 5.603906540189351,
+      "threshold_pct": 5.0,
+      "unit": "Hz",
+      "status": "FAIL",
+      "note": "3-period window of phi1"
+    },
+    {
+      "check": "C5b frequency tracks fill during transfer",
+      "case": "orbital LOX, +170 kg/s, t=94.3 s, h/R=1.983, a=0.3806 m/s^2",
+      "expected": 0.10870190995367207,
+      "simulated": 0.11555345041202167,
+      "error_pct": 6.3030543449233525,
+      "threshold_pct": 5.0,
+      "unit": "Hz",
+      "status": "FAIL",
+      "note": "3-period window of phi1"
+    },
+    {
+      "check": "C5b frequency tracks fill during transfer",
+      "case": "orbital LOX, +170 kg/s, t=120.2 s, h/R=1.619, a=0.3806 m/s^2",
+      "expected": 0.10849494287720808,
+      "simulated": 0.11560950555286115,
+      "error_pct": 6.557506264328978,
+      "threshold_pct": 5.0,
+      "unit": "Hz",
+      "status": "FAIL",
+      "note": "3-period window of phi1"
+    },
+    {
+      "check": "C5b frequency tracks fill during transfer",
+      "case": "orbital LOX, +170 kg/s, t=146.2 s, h/R=1.253, a=0.3806 m/s^2",
+      "expected": 0.10770342495993504,
+      "simulated": 0.11506797605666869,
+      "error_pct": 6.837805853874387,
+      "threshold_pct": 5.0,
+      "unit": "Hz",
+      "status": "FAIL",
+      "note": "3-period window of phi1"
+    }
+  ]
+}
